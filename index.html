@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>픽셀 오피스</title>
+  </head>
+  <body>
+    <header>
+      <div class="brand box">
+        <canvas id="logo" width="20" height="20"></canvas>픽셀 오피스<span
+          ><i></i>온라인</span
+        >
+      </div>
+      <div id="views">
+        <button id="office" aria-pressed="true">오피스</button
+        ><button id="review">대표실 <span>0</span></button
+        ><button id="stats">대시보드</button>
+      </div>
+      <div class="tools">
+        <div class="box clock"><b>☀</b><time></time></div>
+        <button class="box" id="sound" aria-label="효과음 켜기"></button
+        ><button class="box" id="help" aria-label="도움말">?</button>
+      </div>
+    </header>
+    <main>
+      <div id="world">
+        <span class="dept">리서치팀</span><span class="dept">기획팀</span
+        ><span class="dept">개발팀</span
+        ><canvas id="map" width="1008" height="640"></canvas
+        ><span class="sign meeting">회의실</span>
+      </div>
+    </main>
+    <section id="workspace" hidden></section>
+    <footer class="box">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 <em></em
+      ><kbd>E</kbd> 대화 <em></em
+      ><svg width="16" height="20" viewBox="0 0 16 20">
+        <path
+          d="M2 1v15l4-4 3 6 3-2-3-6h5z"
+          fill="#fff"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+      </svg>
+      에이전트 클릭
+    </footer>
+    <button id="drawer" class="box">업무 패널</button>
+    <aside class="box"></aside>
+    <dialog class="box">
+      <button aria-label="닫기">×</button>
+      <h2>오피스 이용 안내</h2>
+      <p>
+        WASD 또는 방향키로 움직여요. 바닥을 클릭하거나 터치해도 이동할 수
+        있어요.
+      </p>
+      <p>
+        에이전트에게 다가가거나 이름을 클릭해 보세요. 가까이서 E를 누르면 대화를
+        다시 열 수 있어요.
+      </p>
+      <p>
+        메시지를 보내면 자기 책상으로 이동해 작업해요. 창을 닫아도 작업은
+        계속돼요.
+      </p>
+      <p>
+        새 업무로 요청한 결과는 대표실에서 검토할 수 있어요. 일반 대화는
+        자료에만 남아요.
+      </p>
+      <p>Esc로 창 닫기 · API 키가 없으면 모의 응답</p>
+    </dialog>
+    <dialog id="compose" class="box"></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

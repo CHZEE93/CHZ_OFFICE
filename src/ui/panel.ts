@@ -1,0 +1,185 @@
+import { departments } from "../staff";
+import { Agent, states, team } from "../agents/team";
+import { activity, resources } from "../agents/records";
+import { sprite } from "../world/actors";
+const panel = document.querySelector("aside")!;
+panel.innerHTML = `<div class="top"><h2>오피스 팀 <small>${team.length}명</small></h2><button id="hide" aria-label="패널 닫기">×</button></div>
+<div class="filters"></div><div class="roster"></div>
+<div class="chat" hidden><div class="top"><strong></strong><button aria-label="대화 닫기">×</button></div>
+<div class="messages" aria-live="polite"></div>
+<form><input maxlength="800" aria-label="메시지" placeholder="메시지를 입력하세요" autocomplete="off"><button>전송</button></form></div>
+<nav><button aria-pressed="true">작업 로그</button><button aria-pressed="false">자료 <span>0</span></button></nav>
+<div class="logs"></div>
+<div class="library" hidden><label>＋ 파일 열기 (.txt, .md)<input type="file" accept=".txt,.md"></label><p id="hint">답변은 이 탭에 보관돼요. 직접 연 파일은 새로고침하면 사라져요.</p><div id="docs"></div></div>`;
+const el = <T extends HTMLElement = HTMLElement>(q: string) =>
+  panel.querySelector<T>(q)!;
+const chat = el(".chat"),
+  input = el<HTMLInputElement>("form input"),
+  form = el<HTMLFormElement>("form"),
+  messages = el(".messages"),
+  logs = el(".logs"),
+  library = el(".library");
+const tabs = panel.querySelectorAll("nav button");
+tabs.forEach((tab, i) =>
+  tab.addEventListener("click", () => {
+    tabs.forEach((b) => b.setAttribute("aria-pressed", String(tab === b)));
+    logs.hidden = i === 1;
+    library.hidden = i === 0;
+  }),
+);
+document.querySelector<HTMLButtonElement>("#drawer")!.onclick = () =>
+  panel.classList.add("visible");
+el("#hide").onclick = () => {
+  close();
+  panel.classList.remove("visible");
+};
+const roster = team.map((a) => {
+  const btn = document.createElement("button");
+  btn.innerHTML =
+    '<canvas width="32" height="38"></canvas><b>' +
+    a.name +
+    "</b><small>" +
+    a.role +
+    "</small><span></span>";
+  btn.ariaLabel = a.name + " 대화 열기";
+  const c = btn.querySelector("canvas")!.getContext("2d")!;
+  c.translate(16 - a.x, 36 - a.y);
+  sprite(c, a, 1);
+  btn.onclick = () => open(a);
+  el(".roster").append(btn);
+  return btn;
+});
+const filters = departments.map((name) => {
+  const btn = document.createElement("button");
+  btn.textContent = name;
+  btn.onclick = () => selectDept(name);
+  el(".filters").append(btn);
+  return btn;
+});
+function selectDept(name: string) {
+  filters.forEach((btn, i) =>
+    btn.setAttribute("aria-pressed", String(name === departments[i])),
+  );
+  roster.forEach((btn, i) => (btn.hidden = team[i].department !== name));
+}
+selectDept(departments[0]);
+const file = el<HTMLInputElement>("[type=file]");
+file.onchange = async () => {
+  const f = file.files?.[0];
+  if (!f) return;
+  file.value = "";
+  const hint = el("#hint");
+  if (!/\.(txt|md)$/i.test(f.name) || f.size > 1024 * 1024) {
+    hint.textContent = "1MB 이하의 TXT 또는 MD 파일을 선택하세요.";
+    return;
+  }
+  try {
+    resources.unshift({
+      title: f.name,
+      body: await f.text(),
+      origin: "내 파일",
+    });
+    hint.textContent = "이 탭에서만 열었어요. 새로고침하면 사라져요.";
+    refresh();
+  } catch {
+    hint.textContent = "파일을 읽을 수 없어요.";
+  }
+};
+export let active: Agent | undefined;
+const drafts = new Map<Agent, string>();
+let last = "",
+  lastStates = "",
+  lastEvent: unknown,
+  docCount = 0;
+export function open(a: Agent) {
+  if (document.querySelector("main")!.hidden)
+    document.querySelector<HTMLButtonElement>("#office")!.click();
+  panel.classList.add("visible");
+  if (active === a) return;
+  if (active) close();
+  selectDept(a.department);
+  active = a;
+  last = "";
+  chat.hidden = false;
+  input.value = drafts.get(a) || "";
+  refresh();
+}
+export function close() {
+  if (active) drafts.set(active, input.value);
+  else panel.classList.remove("visible");
+  active = undefined;
+  chat.hidden = true;
+  input.blur();
+}
+el(".chat button").onclick = close;
+form.onsubmit = (e) => {
+  e.preventDefault();
+  if (!active || active.busy || !input.value.trim()) return;
+  active.send(input.value.trim());
+  input.value = "";
+  input.blur();
+  refresh();
+};
+export function refresh() {
+  const s = team.map((a) => a.state).join("");
+  if (lastStates !== s) {
+    lastStates = s;
+    roster.forEach((btn, i) => {
+      const state = team[i].state;
+      btn.dataset.state = String(state);
+      btn.querySelector("span")!.innerHTML = "<i></i>" + states[state];
+    });
+  }
+  if (lastEvent !== activity[0] || !logs.childElementCount) {
+    lastEvent = activity[0];
+    logs.replaceChildren();
+    const items = activity.length
+      ? activity
+      : [
+          {
+            time: new Date().toTimeString().slice(0, 8),
+            name: "오피스",
+            detail: `팀원 ${team.length}명이 출근했어요.`,
+          },
+          {
+            time: "",
+            name: "도움말",
+            detail: "팀원과 대화하거나 새 업무를 배정하세요.",
+          },
+        ];
+    for (const item of items) {
+      const row = document.createElement("div");
+      row.innerHTML = "<b></b><small></small><p></p>";
+      row.children[0].textContent = item.name;
+      row.children[1].textContent = item.time;
+      row.children[2].textContent = item.detail;
+      logs.append(row);
+    }
+    logs.scrollTop = 0;
+  }
+  while (docCount < resources.length) {
+    const doc = resources[resources.length - 1 - docCount++];
+    const item = document.createElement("details");
+    item.innerHTML = "<summary></summary><small></small><p></p>";
+    item.children[0].textContent = doc.title;
+    item.children[1].textContent = doc.origin;
+    item.children[2].textContent = doc.body;
+    el("#docs").prepend(item);
+    el("nav span").textContent = String(docCount);
+  }
+  const a = active;
+  if (!a) return;
+  const key = a.state + "-" + a.messages.length;
+  if (key === last) return;
+  last = key;
+  el("strong").textContent = a.name + " · " + a.role + " / " + states[a.state];
+  messages.replaceChildren();
+  for (const m of a.messages) {
+    const p = document.createElement("p");
+    p.className = m.role;
+    p.textContent = m.content;
+    messages.append(p);
+  }
+  form.querySelector("button")!.disabled = a.busy;
+  messages.scrollTop = messages.scrollHeight;
+}

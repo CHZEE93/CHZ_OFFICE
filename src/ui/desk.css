@@ -1,0 +1,369 @@
+@import "../style.css";
+:root {
+  --mint: #65edd0;
+  --base: #191e34;
+  --plate: #262e48;
+  --line: #424d6c;
+  --soft: #b5c2dd;
+}
+body {
+  background:
+    radial-gradient(#2c3653 1px, transparent 1px) 0 0/18px 18px,
+    #131829;
+}
+header {
+  inset: 0 0 auto;
+  height: 69px;
+  padding: 0 2.2vw;
+  background: var(--base);
+  border-bottom: 2px solid var(--line);
+}
+header .box,
+footer.box,
+aside.box,
+#drawer {
+  color: #f2f5ff;
+  background: var(--base);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 3px #0e1426;
+}
+header .brand,
+header .clock {
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+.brand {
+  color: var(--mint) !important;
+}
+.brand span {
+  color: #e3eaff;
+  border-color: var(--line);
+}
+#views,
+.taskbar,
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#views {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#views button,
+.actions button,
+#workspace button,
+.taskbar button {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--line);
+  padding: 10px 16px;
+  color: #e8edff;
+  background: var(--plate);
+  border-radius: 5px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+#views span {
+  background: #121931;
+  color: var(--mint);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+#views button[aria-pressed="true"],
+button.primary,
+nav button[aria-pressed="true"],
+form button:not([type="button"]) {
+  background: var(--mint) !important;
+  color: #102638 !important;
+  border-color: #72dfd0 !important;
+  box-shadow: inset 0 -3px #39bfa5;
+}
+button:hover {
+  filter: brightness(1.14);
+}
+footer.box {
+  font-size: 13px;
+  color: #cfdafa;
+}
+kbd {
+  color: white;
+  border-color: #7a8ba9;
+  background: #303c5d;
+  box-shadow: inset 0 -2px #161e36;
+}
+em {
+  background: var(--line);
+}
+.tools button {
+  width: 38px;
+  height: 38px;
+}
+.dept {
+  position: absolute;
+  transform: translateX(-50%);
+  top: 1%;
+  padding: 0.38cqw 1.25cqw;
+  border: 2px solid #16243a;
+  font-size: 1.36cqw;
+  background: #92dcff;
+  box-shadow: 0 0.23cqw #16243aaa;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.dept:nth-child(1) {
+  left: 17.85%;
+}
+.dept:nth-child(2) {
+  left: 50%;
+  background: #ffbc98;
+}
+.dept:nth-child(3) {
+  left: 82.15%;
+  background: #c7b3ff;
+}
+aside h2,
+#workspace h2 {
+  color: var(--mint);
+}
+aside h2 small,
+nav span {
+  background: #141b31;
+  color: var(--mint);
+}
+.roster button,
+nav button {
+  background: var(--plate);
+  border-color: var(--line);
+}
+.roster button:hover,
+summary:hover,
+label:hover {
+  background: #374466;
+}
+.roster small,
+.logs small,
+details small,
+#hint,
+#workspace small,
+#workspace > p {
+  color: var(--soft);
+}
+nav {
+  border-color: var(--line);
+  margin-top: 14px;
+}
+.logs div,
+details {
+  border-color: var(--line);
+  border-bottom-style: solid;
+}
+.logs b {
+  color: var(--mint);
+}
+.taskbar {
+  margin-top: 14px;
+  justify-content: space-between;
+}
+.taskbar button {
+  padding: 9px;
+  font-size: 14px;
+  flex: 1;
+}
+.taskbar #pending {
+  background: none;
+  border: 0;
+  color: #ffcf84;
+  padding: 0;
+}
+.messages {
+  color: var(--ink);
+  background: #11172a;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+form input {
+  color: var(--ink);
+}
+#workspace {
+  position: absolute;
+  inset: 88px calc(var(--side) + 4vw) 21px 2.2vw;
+  overflow: auto;
+  color: white;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+#workspace h2 {
+  font-size: 23px;
+}
+#workspace p,
+#workspace article {
+  font: 15px/1.7 Galmuri11;
+  white-space: pre-wrap;
+}
+#workspace article {
+  background: var(--plate);
+  border: 2px solid var(--line);
+  padding: 18px;
+  margin: 12px 0;
+  border-radius: 7px;
+}
+#workspace article h3,
+#workspace article b {
+  font: 17px pixel;
+  margin: 10px 0;
+}
+#workspace article > button {
+  margin-top: 15px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.metrics b {
+  display: block;
+  color: var(--mint);
+  font-size: 24px !important;
+}
+.meter {
+  height: 10px;
+  background: #11172a;
+  margin: 12px 0;
+}
+.meter div {
+  height: 100%;
+  background: var(--mint);
+}
+#compose {
+  width: 440px;
+}
+#compose form,
+#compose label {
+  display: block;
+  text-align: left;
+  border: 0;
+  padding: 0;
+}
+#compose label:hover {
+  background: none;
+}
+#compose input,
+#compose textarea,
+#compose select {
+  position: static;
+  opacity: 1;
+  width: 100%;
+  height: auto;
+  font: 16px Galmuri11;
+  padding: 10px;
+  margin-top: 6px;
+  border: 2px solid #95a2ba;
+  border-radius: 5px;
+  color: var(--ink);
+}
+#compose textarea {
+  height: 115px;
+  resize: vertical;
+}
+#compose button {
+  float: none;
+  font-size: 16px;
+  width: 100%;
+}
+#compose button[type="button"] {
+  background: none;
+  border: 0;
+  width: auto;
+  font-size: 22px;
+  padding: 0;
+}
+#compose h2 {
+  margin: 0;
+}
+#compose p {
+  color: #b32840;
+}
+@media (max-width: 899px) {
+  header {
+    height: 104px;
+    align-items: flex-start;
+    padding-top: 4px;
+  }
+  #views {
+    bottom: 8px;
+  }
+  #views button {
+    padding: 7px 14px;
+    font-size: 14px;
+  }
+  #workspace {
+    inset: 148px 12px 10px;
+  }
+  #drawer {
+    top: 110px;
+  }
+  aside.box {
+    top: 106px;
+  }
+  main {
+    inset: 110px 0 60px;
+  }
+  #world {
+    width: min(1040px, calc((100dvh - 170px) * 1.575));
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 899px) and (max-height: 540px) {
+  main {
+    inset: 105px 0 0;
+  }
+  #world {
+    width: min(100%, calc((100dvh - 105px) * 1.575));
+  }
+}
+
+.filters {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.filters button {
+  flex: 1;
+  padding: 7px 0;
+  background: #303b59;
+  color: #c6d2e7;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.filters button[aria-pressed="true"] {
+  background: #92dcff;
+  color: #142038;
+}
+.filters button:nth-child(2)[aria-pressed="true"] {
+  background: #ffbc98;
+}
+.filters button:nth-child(3)[aria-pressed="true"] {
+  background: #c7b3ff;
+}
+.roster button[hidden],
+aside:has(.chat:not([hidden])) .filters {
+  display: none;
+}
+.tag {
+  font-size: clamp(11px, 1.25cqw, 18px);
+  padding: 0.2cqw 0.6cqw 0.3cqw;
+}
+.tag[data-state="2"] {
+  background: #ffefbc;
+}

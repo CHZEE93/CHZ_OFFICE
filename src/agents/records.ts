@@ -1,0 +1,45 @@
+import { staff } from "../staff";
+export type RecordItem = {
+  agent: number;
+  title: string;
+  body: string;
+  source: string;
+  at: number;
+  tokens: number | null;
+  status: "대화" | "승인 대기" | "승인 완료" | "반려" | "수정 요청";
+  feedback?: string;
+};
+const key = "office-results-v1";
+function restore(): RecordItem[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) || "[]");
+  } catch {
+    return [];
+  }
+}
+export const records = restore();
+export const resources = records.map(({ title, body, agent, source }) => ({
+  title,
+  body,
+  origin: (staff[agent]?.name ?? "이전 팀원") + " · " + source,
+}));
+export const activity: { time: string; name: string; detail: string }[] = [];
+export function log(name: string, detail: string) {
+  activity.unshift({
+    time: new Date().toTimeString().slice(0, 8),
+    name,
+    detail,
+  });
+  activity.splice(100);
+}
+export function save() {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(records));
+  } catch {
+    log(
+      "오피스",
+      "저장 공간이 부족해 새로고침하면 최근 결과가 사라질 수 있어요.",
+    );
+  }
+  window.dispatchEvent(new Event("office-update"));
+}

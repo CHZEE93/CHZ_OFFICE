@@ -1,6 +1,7 @@
-import { staff } from "../staff";
+import { defaults, staff } from "../staff";
 export type RecordItem = {
   agent: number;
+  author?: string;
   title: string;
   body: string;
   source: string;
@@ -18,11 +19,14 @@ function restore(): RecordItem[] {
   }
 }
 export const records = restore();
-export const resources = records.map(({ title, body, agent, source }) => ({
-  title,
-  body,
-  origin: (staff[agent]?.name ?? "이전 팀원") + " · " + source,
-}));
+for (const item of records) item.author ??= defaults[item.agent]?.name;
+export const resources = records.map(
+  ({ title, body, agent, source, author }) => ({
+    title,
+    body,
+    origin: (author ?? staff[agent]?.name ?? "이전 팀원") + " · " + source,
+  }),
+);
 export const activity: { time: string; name: string; detail: string }[] = [];
 export function log(name: string, detail: string) {
   activity.unshift({

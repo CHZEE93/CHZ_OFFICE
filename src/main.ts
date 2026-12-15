@@ -1,4 +1,5 @@
 import "./ui/desk.css";
+import "./ui/camera.css";
 
 import { paintOffice } from "./world/map";
 import { Actor, sprite } from "./world/actors";
@@ -11,7 +12,7 @@ const world = document.querySelector<HTMLElement>("#world")!,
   ctx = canvas.getContext("2d")!;
 const bg = canvas.cloneNode() as HTMLCanvasElement;
 paintOffice(bg.getContext("2d")!);
-const me = new Actor(480, 456, -1),
+const me = new Actor(480, 440, -1),
   actors = [...team, me];
 const tags = actors.map((a, i) => {
   const tag = document.createElement("button");
@@ -28,6 +29,77 @@ const tags = actors.map((a, i) => {
   world.append(tag);
   return tag;
 });
+const voxel = document.createElement("canvas");
+voxel.id = "voxel";
+voxel.hidden = true;
+world.append(voxel);
+const controls = document.querySelector<HTMLElement>("#camera")!;
+const toggle = document.querySelector<HTMLButtonElement>("#dimension")!;
+const labels = Array.from(
+  world.querySelectorAll<HTMLElement>(".dept,.meeting"),
+);
+let view: ReturnType<typeof import("./world/voxel").createView> | undefined;
+let three = false;
+function mode(enabled: boolean) {
+  three = enabled;
+  canvas.hidden = three;
+  voxel.hidden = !three;
+  controls.hidden = !three;
+  toggle.textContent = three ? "2D 보기" : "3D 보기";
+  world.classList.toggle("three", three);
+  if (!three)
+    for (const el of labels) {
+      el.style.left = "";
+      el.style.top = "";
+    }
+  try {
+    localStorage.setItem("office-view", three ? "3d" : "2d");
+  } catch {}
+}
+function fallback() {
+  mode(false);
+  toggle.textContent = "3D 사용 불가";
+  toggle.disabled = true;
+  toggle.title = "WebGL 2 지원 및 브라우저 하드웨어 가속을 확인하세요.";
+}
+async function switchView() {
+  toggle.disabled = true;
+  try {
+    if (!view) {
+      const { createView } = await import("./world/voxel");
+      view = createView(voxel, actors, tags, labels);
+      view.draw(performance.now() / 1000);
+    }
+    mode(!three);
+    toggle.disabled = false;
+  } catch (error) {
+    console.warn(error);
+    fallback();
+  }
+}
+voxel.addEventListener("webglcontextlost", fallback);
+toggle.onclick = switchView;
+controls.onclick = (e) => {
+  const cmd = (e.target as HTMLElement).closest("button")?.dataset.action;
+  if (cmd === "reset") view?.reset();
+  if (cmd === "in" || cmd === "out") view?.magnify(cmd === "in" ? 1.25 : 0.8);
+  if (cmd === "left" || cmd === "right")
+    view?.rotate(cmd === "left" ? -12 : 12);
+};
+voxel.onclick = (e) => {
+  const r = voxel.getBoundingClientRect();
+  const picked = view!.pick(
+    (e.clientX - r.left) / r.width,
+    (e.clientY - r.top) / r.height,
+  );
+  if (picked.actor) panel.open(team[picked.actor.id]);
+  else me.go(picked.x!, picked.y!);
+};
+let initial3D = true;
+try {
+  initial3D = localStorage.getItem("office-view") !== "2d";
+} catch {}
+if (initial3D) void switchView();
 const keys = new Set<string>(),
   dialog = document.querySelector("dialog")!;
 initDesk(() => keys.clear());
@@ -76,7 +148,7 @@ const clock = () =>
 clock();
 setInterval(clock, 10000);
 function near() {
-  return team.find((a) => Math.hypot(a.x - me.x, a.y - me.y) < 34);
+  return team.find((a) => a.placed && Math.hypot(a.x - me.x, a.y - me.y) < 34);
 }
 window.onkeydown = (e) => {
   if (document.querySelector("dialog[open]") || !inOffice()) return;
@@ -110,7 +182,7 @@ canvas.onclick = (e) => {
     x = ((e.clientX - rect.left) * canvas.width) / rect.width,
     y = ((e.clientY - rect.top) * canvas.height) / rect.height;
   const a = team.find(
-    (a) => Math.abs(x - a.x) < 16 && y > a.y - 35 && y < a.y + 3,
+    (a) => a.placed && Math.abs(x - a.x) < 16 && y > a.y - 41 && y < a.y + 3,
   );
   if (a) panel.open(a);
   else me.go(x, y);
@@ -130,33 +202,50 @@ function frame(now: number) {
   const next = near();
   if (inOffice() && next && next !== nearby && !panel.active) panel.open(next);
   nearby = next;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bg, 0, 0);
+
   for (const a of team) {
     a.tick(dt);
     const tag = tags[a.id];
-    if (tag.dataset.state !== String(a.state)) {
+    tag.hidden = !a.placed;
+    if (!a.placed) continue;
+    if (tag.dataset.state !== String(a.state) || tag.dataset.name !== a.name) {
+      tag.dataset.name = a.name;
       tag.dataset.state = String(a.state);
       if (a.state === 3) beep(960);
-      tag.innerHTML =
-        "<i></i>" +
-        a.name +
-        (a.state ? " " + ["", "이동 중", "작업 중", "응답 완료"][a.state] : "");
+      tag.replaceChildren(
+        document.createElement("i"),
+        a.name + (a.state ? " " + states[a.state] : ""),
+      );
       tag.title = a.role + " · " + states[a.state];
     }
   }
-  for (const a of [...actors].sort((a, b) => a.y - b.y)) {
-    sprite(ctx, a, now / 1000);
-    const tag = tags[a === me ? team.length : a.id];
-    tag.style.left = (a.x / canvas.width) * 100 + "%";
-    tag.style.top = ((a.y - 37) / canvas.height) * 100 + "%";
+  if (three) {
+    if (inOffice() && !document.querySelector("#manager[open]"))
+      view!.draw(now / 1000);
+  } else {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bg, 0, 0);
+    for (const a of [...actors].sort((a, b) => a.y - b.y)) {
+      if (!a.placed) continue;
+      sprite(ctx, a, now / 1000);
+      const tag = tags[a === me ? team.length : a.id];
+      tag.style.left = (a.x / canvas.width) * 100 + "%";
+      tag.style.top = ((a.y - 45) / canvas.height) * 100 + "%";
+    }
   }
   panel.refresh();
   if (innerWidth < 900 && world.offsetWidth > innerWidth)
     world.style.translate =
       Math.max(
         innerWidth - world.offsetWidth,
-        Math.min(0, innerWidth / 2 - (me.x * world.offsetWidth) / canvas.width),
+        Math.min(
+          0,
+          innerWidth / 2 -
+            (three
+              ? parseFloat(tags[team.length].style.left) / 100
+              : me.x / canvas.width) *
+              world.offsetWidth,
+        ),
       ) + "px";
   else world.style.translate = "";
   requestAnimationFrame(frame);

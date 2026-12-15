@@ -1,3 +1,4 @@
+import { initManager } from "./manager";
 import { departments } from "../staff";
 import { team } from "../agents/team";
 import { records, save, log, type RecordItem } from "../agents/records";
@@ -47,45 +48,35 @@ function submit(agent: number, title: string, original?: RecordItem) {
   render();
 }
 function compose(original?: RecordItem) {
+  if (!team.some((a) => a.placed)) {
+    $("#manage").click();
+    return;
+  }
   dialog.innerHTML = `<form><div class="top"><h2>${original ? "수정 요청" : "새 업무"}</h2><button type="button" aria-label="창 닫기">×</button></div>
- <label>담당자<select>${departments
-   .map(
-     (dept) =>
-       '<optgroup label="' +
-       dept +
-       '">' +
-       team
-         .filter((a) => a.department === dept)
-         .map(
-           (a) =>
-             '<option value="' +
-             a.id +
-             '">' +
-             a.name +
-             " · " +
-             a.role +
-             "</option>",
-         )
-         .join("") +
-       "</optgroup>",
-   )
-   .join("")}</select></label>
+ <label>담당자<select></select></label>
  <label>${original ? "수정할 내용" : "업무 내용"}<textarea required maxlength="800" placeholder="원하는 결과물과 조건을 입력하세요"></textarea></label>
  ${original ? "" : '<label>예약 시각 (선택)<input type="datetime-local"></label><small>비우면 바로 실행합니다. 예약은 이 탭을 유지하는 동안만 유효하며 새로고침하면 취소됩니다.</small>'}
  <p role="alert"></p><button class="primary">${original ? "수정 보내기" : "업무 배정"}</button></form>`;
   const select = $<HTMLSelectElement>("#compose select"),
     text = $<HTMLTextAreaElement>("#compose textarea");
+  for (const dept of departments) {
+    const group = document.createElement("optgroup");
+    group.label = dept;
+    for (const a of team.filter((a) => a.department === dept))
+      group.append(new Option(a.name + " · " + a.role, String(a.id)));
+    if (group.children.length) select.append(group);
+  }
   select.value = String(
-    original?.agent ??
+    (original && team[original.agent].placed ? original.agent : undefined) ??
       panel.active?.id ??
       team.find(
         (a) =>
           a.department ===
           document.querySelector(".filters [aria-pressed=true]")?.textContent,
       )?.id ??
-      0,
+      team.find((a) => a.placed)!.id,
   );
-  select.disabled = !!original;
+  select.disabled = !!original && team[original.agent].placed;
   $("#compose button").onclick = () => dialog.close();
   $<HTMLFormElement>("#compose form").onsubmit = (e) => {
     e.preventDefault();
@@ -224,7 +215,7 @@ function card(r: RecordItem) {
   node(
     row,
     "small",
-    team[r.agent].name +
+    (r.author ?? team[r.agent].name) +
       " · " +
       r.source +
       " · " +
@@ -275,6 +266,14 @@ export function initDesk(stop: () => void) {
     stop();
     compose();
   };
+  initManager(
+    stop,
+    (id) => scheduled.some((s) => s.agent === id),
+    () => {
+      panel.syncRoster();
+      render();
+    },
+  );
   window.addEventListener("office-update", render);
   let day = new Date().toDateString();
   setInterval(() => {

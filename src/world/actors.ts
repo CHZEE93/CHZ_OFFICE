@@ -1,6 +1,10 @@
-import { brush, type C } from "./pixels";
+import { type C } from "./pixels";
 import { free, type Point } from "./map";
+import { staff } from "../staff";
 export class Actor {
+  get placed() {
+    return this.id < 0 || staff[this.id].dept >= 0;
+  }
   direction = "down";
   step = 0;
   path: Point[] = [];
@@ -82,102 +86,104 @@ export class Actor {
     else if (this.x === x && this.y === y) this.path = [];
   }
 }
-export function sprite(c: C, a: Actor, t: number) {
-  const { r } = brush(c),
-    id = a.id === -1 ? 3 : a.id >= 3 ? a.id + 1 : a.id;
-  const [hair, shine, coat, shade] = [
-    ["#914433", "#e87c43", "#40bd92", "#20736b"],
-    ["#b84160", "#ff8197", "#ffaf37", "#c26331"],
-    ["#483779", "#9372ed", "#9673eb", "#604294"],
-    ["#292544", "#514565", "#468eff", "#214fc0"],
-    ["#29374b", "#547487", "#49c8b2", "#317675"],
-    ["#73384e", "#bc547a", "#2caa88", "#2b655a"],
-    ["#8c452a", "#f2ab55", "#fe855a", "#af4950"],
-    ["#343954", "#6c779f", "#f4b348", "#b25e3d"],
-    ["#295477", "#58a4cc", "#7366cf", "#4d419c"],
-    ["#603d75", "#c480be", "#ac85f2", "#62488c"],
-  ][id];
-  const ink = "#302439",
-    skin = "#ffdaac";
+import { animal, ink, cream, blush, citrus } from "./animals";
+export function sprite(c: C, a: Actor, t: number, avatar?: number) {
+  const { kind, fur, accent, shirt, glasses, tie } = animal(a.id, avatar);
+  const oval = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color: string,
+    tilt = 0,
+  ) => {
+    c.fillStyle = color;
+    c.beginPath();
+    c.ellipse(x, y, w, h, tilt, 0, Math.PI * 2);
+    c.fill();
+  };
   c.save();
   c.translate(Math.round(a.x), Math.round(a.y));
-  r(-10, -3, 20, 4, "#4c30344d");
-  r(-7, -4, 14, 6, "#4c303433");
-  const walk = Math.sin(a.step),
-    blink = (t + id * 0.73) % 4 < 0.13;
+  oval(0, -1, 11, 3, "#39254844");
+  const step = Math.sin(a.step),
+    bird = kind === "chick" || kind === "penguin";
+  const side = a.direction === "right" || a.direction === "left";
   if (a.direction === "left") c.scale(-1, 1);
+  function rect(x: number, y: number, w: number, h: number, color: string) {
+    c.fillStyle = color;
+    c.fillRect(x, y, w, h);
+  }
   for (const i of [-1, 1]) {
-    const x = i * 4 - 3,
-      y = -6 + (walk * i > 0.2 ? -2 : 0);
-    r(x, y, 6, 6, ink);
-    r(x + 1, y + 3, 4, 2, "#fef9ed");
+    const lift = Math.max(0, i * step * 3);
+    rect(i * 3 - 2.5, -12 - lift, 5, 10, "#343746");
+    oval(i * 3, -2 - lift, 3, 2, "#362b30");
   }
-  c.translate(
-    0,
-    a.step
-      ? -Math.round(Math.abs(walk) * 2)
-      : Math.round(Math.sin(t * 3 + id) * 0.6),
-  );
-  r(-7, -14, 14, 10, ink);
-  r(-6, -13, 12, 7, shade);
-  r(-5, -12, 10, 5, coat);
-  r(-1, -12, 2, 5, "#fff6ce");
-  for (const x of [-9, 5]) {
-    r(x, -12, 4, 7, ink);
-    r(x + 1, -11, 2, 3, coat);
-    r(x + 1, -8, 2, 2, skin);
+  c.translate(0, a.step ? -Math.abs(step) : Math.sin(t * 1.85 + a.id) * 0.25);
+  rect(-6, -23, 12, 13, shirt);
+  for (const i of [-1, 1]) {
+    rect(i * 8 - 1.8, -22 + i * step, 3.6, 10, shirt);
+    oval(i * 8, -11 + i * step, 1.8, 2, fur);
   }
-  // Stepped hair silhouette
-  for (const [x, y, w, h] of [
-    [-11, -26, 22, 12],
-    [-9, -29, 18, 17],
-    [-6, -31, 12, 20],
-  ])
-    r(x, y, w, h, ink);
-  r(-9, -26, 18, 12, hair);
-  r(-7, -28, 14, 11, hair);
-  r(-5, -30, 10, 10, hair);
-  r(-7, -27, 13, 3, shine);
-  r(-4, -29, 8, 2, shine);
-  r(-9, -24, 4, 4, shine);
-  if (id === 1 || id === 5) {
-    for (const x of [-12, 6]) {
-      r(x, -31, 7, 7, ink);
-      r(x + 1, -30, 5, 5, shine);
+  if (a.direction === "up") oval(0, -11, 2.5, 2.5, fur);
+  else {
+    c.fillStyle = "#fff7ed";
+    c.beginPath();
+    c.moveTo(-4, -22);
+    c.lineTo(0, -13);
+    c.lineTo(4, -22);
+    c.fill();
+    if (tie) rect(-1, -21, 2, 7, kind === "dog" ? "#ba4739" : "#254459");
+    else rect(3, -17, 2.5, 3.5, cream);
+  }
+  c.translate(0, -28);
+  c.scale(0.76, 0.8);
+  for (const i of [-1, 1]) {
+    if (kind === "rabbit") {
+      oval(i * 5, -10, 3.6, 7, fur, i * 0.18);
+      oval(i * 5, -10, 1.7, 5, accent, i * 0.18);
     }
+    if (kind === "cow") {
+      oval(i * 7, -8, 2, 4, citrus, i * 0.35);
+      oval(i * 11, -5, 4, 2.6, accent);
+    }
+    if (kind === "bear" || kind === "panda") {
+      oval(i * 8, -7, 4.6, 4.6, kind === "panda" ? accent : fur);
+      oval(i * 8, -7, 2.5, 2.5, accent);
+    }
+    if (kind === "cat" || kind === "pig")
+      oval(i * 7, -7, 3.5, 5, kind === "pig" ? accent : fur, i * 0.45);
   }
-  if (id === 3) {
-    r(-3, -33, 3, 4, ink);
-    r(1, -32, 3, 4, ink);
-  }
+  if (kind === "chick")
+    for (const i of [-1, 0, 1]) oval(i * 3, -9, 2.4, i ? 3 : 4.4, accent);
+  oval(0, 0, 12, 10, fur);
+  if (kind === "dog")
+    for (const i of [-1, 1]) oval(i * 11, 0, 4, 8, accent, -i * 0.26);
   if (a.direction !== "up") {
-    const side = a.direction === "right",
-      x = side ? 0 : -7;
-    r(x, -21, side ? 10 : 14, 7, skin);
-    r(x + 1, -15, side ? 8 : 12, 2, skin);
-    r(x, -22, 4, 2, skin);
-    r(x + 6, -23, 2, 3, skin);
-    for (const i of side ? [6] : [-4, 3]) {
-      r(i, -19, 2, blink ? 1 : 3, ink);
-      r(i + (i < 0 ? -2 : 1), -16, 2, 1, "#f18d77");
-      if (!side && (id === 0 || id === 7)) {
-        r(i - 2, -21, 6, 1, ink);
-        r(i - 2, -16, 6, 1, ink);
-        r(i - 2, -20, 1, 4, ink);
-        r(i + 3, -20, 1, 4, ink);
+    if (side) c.translate(4, 0);
+    if (kind === "penguin") oval(0, 1, 9, 8, cream);
+    if (kind === "cow") oval(-5, -3, 5, 5, accent);
+    if (kind === "cat")
+      for (const i of [-1, 0, 1]) oval(i * 3, -7, 1, 2, accent);
+    for (const i of side ? [1] : [-1, 1]) {
+      if (kind === "panda") oval(i * 4, 0, 3.5, 4, accent);
+      oval(i * 4.6, 0, 1.15, (t + a.id * 0.71) % 4.4 < 0.12 ? 0.45 : 1.3, ink);
+      oval(i * 4.6, -2.7, 2.1, 0.5, ink);
+      if (glasses) {
+        c.strokeStyle = ink;
+        c.lineWidth = 1;
+        c.strokeRect(i * 4.6 - 3.3, -2.4, 6.6, 4.8);
+        rect(-1.5, -1, 3, 1, ink);
       }
     }
-    if ((id === 0 || id === 7) && !side) r(-1, -19, 2, 1, ink);
-  }
-  if (id === 2 || id === 8) {
-    for (const x of [-12, 8]) {
-      r(x, -23, 5, 9, ink);
-      r(x + 1, -22, 3, 7, "#82e4ff");
+    if (bird) oval(0, 2, 3.4, 2, citrus);
+    else if (kind === "cow" || kind === "pig") {
+      oval(0, 4, 5, 3, blush);
+      for (const i of [-1, 1]) oval(i * 2, 4, 0.8, 1, ink);
+    } else {
+      oval(0, 3, 4, 3, cream);
+      oval(0, 2, 1.7, 1.2, kind === "rabbit" ? blush : ink);
+      oval(0, 5, 1.6, 0.45, ink);
     }
-  }
-  if (id === 1 || id === 5) {
-    r(6, -25, 2, 6, "#fff6a4");
-    r(4, -23, 6, 2, "#fff6a4");
   }
   c.restore();
 }

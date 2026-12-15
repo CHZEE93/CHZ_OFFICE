@@ -12,12 +12,14 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
+    "@types/three": "^0.180.0",
     "prettier": "^3.10.2",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   },
   "dependencies": {
-    "galmuri": "^2.40.3"
+    "galmuri": "^2.40.3",
+    "three": "^0.180.0"
   },
   "private": true
 }

@@ -1,0 +1,79 @@
+#voxel {
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+#world.three {
+  overflow: hidden;
+}
+#camera:not([hidden]) {
+  display: flex;
+  gap: 3px;
+}
+#camera button,
+#dimension {
+  border: 1px solid #637697;
+  background: #334366;
+  color: white;
+  border-radius: 4px;
+  height: 30px;
+  padding: 0 8px;
+  font: 13px pixel;
+}
+#camera button:not(:last-child) {
+  font: bold 19px Arial;
+  width: 31px;
+  padding: 0;
+}
+#dimension {
+  background: var(--mint);
+  color: var(--ink);
+  border-color: #37c4b5;
+}
+#dimension:disabled {
+  background: #9fb4c6;
+}
+.three .tag {
+  font-size: clamp(10px, 1.18cqw, 17px);
+}
+@media (max-width: 1100px), (max-height: 540px) {
+  footer.box {
+    display: flex;
+    font-size: 0;
+    gap: 5px;
+    bottom: 6px;
+    padding: 6px 10px;
+  }
+  footer.box :is(kbd, em, svg) {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  main {
+    bottom: 54px;
+  }
+  #world {
+    width: min(100%, calc((100dvh - 159px) * 1.575));
+  }
+}
+.tag {
+  border-radius: 999px;
+}
+.roster button,
+aside.box,
+footer.box,
+#views button,
+.dept,
+.filters button {
+  border-radius: 12px;
+}
+.roster canvas {
+  border-radius: 50%;
+  background: #4b5373;
+}
+.roster button {
+  padding-left: 7px;
+}
+.tag:not(.t3):after {
+  left: calc(50% - 0.27cqw);
+}

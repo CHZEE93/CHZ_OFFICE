@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("office-view", "2d"));
+});
 test("proximity, furniture collision and walking", async ({ page }) => {
   await page.goto("/");
   const me = page.locator(".tag.t3");
@@ -7,9 +10,9 @@ test("proximity, furniture collision and walking", async ({ page }) => {
     me.evaluate((el) => parseFloat((el as HTMLElement).style.top));
   await page.keyboard.down("w");
   await expect(page.locator(".chat")).toBeVisible();
-  await expect.poll(top).toBeLessThan(49);
+  await expect.poll(top).toBeLessThan(47.9);
   await page.waitForTimeout(350);
-  expect(await top()).toBeGreaterThan(48);
+  expect(await top()).toBeGreaterThan(47);
   await page.keyboard.up("w");
   await page.keyboard.press("Escape");
   await expect(page.locator(".chat")).toBeHidden();

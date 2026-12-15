@@ -1,10 +1,10 @@
 import { departments } from "../staff";
 import { Agent, states, team } from "../agents/team";
 import { activity, resources } from "../agents/records";
-import { sprite } from "../world/actors";
+import { Actor, sprite } from "../world/actors";
 const panel = document.querySelector("aside")!;
-panel.innerHTML = `<div class="top"><h2>오피스 팀 <small>${team.length}명</small></h2><button id="hide" aria-label="패널 닫기">×</button></div>
-<div class="filters"></div><div class="roster"></div>
+panel.innerHTML = `<div class="top"><h2>오피스 팀 <small></small></h2><button id="manage">팀원 관리</button><button id="hide" aria-label="패널 닫기">×</button></div>
+<div class="filters"></div><div class="roster"></div><p id="emptyTeam" hidden>배치된 팀원이 없습니다.</p>
 <div class="chat" hidden><div class="top"><strong></strong><button aria-label="대화 닫기">×</button></div>
 <div class="messages" aria-live="polite"></div>
 <form><input maxlength="800" aria-label="메시지" placeholder="메시지를 입력하세요" autocomplete="off"><button>전송</button></form></div>
@@ -36,15 +36,7 @@ el("#hide").onclick = () => {
 const roster = team.map((a) => {
   const btn = document.createElement("button");
   btn.innerHTML =
-    '<canvas width="32" height="38"></canvas><b>' +
-    a.name +
-    "</b><small>" +
-    a.role +
-    "</small><span></span>";
-  btn.ariaLabel = a.name + " 대화 열기";
-  const c = btn.querySelector("canvas")!.getContext("2d")!;
-  c.translate(16 - a.x, 36 - a.y);
-  sprite(c, a, 1);
+    '<canvas width="32" height="38"></canvas><b></b><small></small><span></span>';
   btn.onclick = () => open(a);
   el(".roster").append(btn);
   return btn;
@@ -56,13 +48,34 @@ const filters = departments.map((name) => {
   el(".filters").append(btn);
   return btn;
 });
+let selected = departments[0];
 function selectDept(name: string) {
+  selected = name;
+  el("#emptyTeam").hidden = team.some((a) => a.department === name);
   filters.forEach((btn, i) =>
     btn.setAttribute("aria-pressed", String(name === departments[i])),
   );
   roster.forEach((btn, i) => (btn.hidden = team[i].department !== name));
 }
-selectDept(departments[0]);
+export function syncRoster() {
+  el("h2 small").textContent = team.filter((a) => a.placed).length + "명";
+  roster.forEach((btn, i) => {
+    const a = team[i];
+    btn.querySelector("b")!.textContent = a.name;
+    btn.querySelector("small")!.textContent = a.role;
+    btn.ariaLabel = a.name + " 대화 열기";
+    const c = btn.querySelector("canvas")!.getContext("2d")!;
+    c.resetTransform();
+    c.clearRect(0, 0, 32, 38);
+    c.translate(16, 39);
+    c.scale(0.91, 0.91);
+    sprite(c, new Actor(0, 0, i), 1);
+  });
+  if (active && !active.placed) close();
+  selectDept(active?.department ?? selected);
+  last = "";
+  lastStates = "";
+}
 const file = el<HTMLInputElement>("[type=file]");
 file.onchange = async () => {
   const f = file.files?.[0];
@@ -91,7 +104,9 @@ let last = "",
   lastStates = "",
   lastEvent: unknown,
   docCount = 0;
+syncRoster();
 export function open(a: Agent) {
+  if (!a.placed) return;
   if (document.querySelector("main")!.hidden)
     document.querySelector<HTMLButtonElement>("#office")!.click();
   panel.classList.add("visible");
@@ -139,7 +154,7 @@ export function refresh() {
           {
             time: new Date().toTimeString().slice(0, 8),
             name: "오피스",
-            detail: `팀원 ${team.length}명이 출근했어요.`,
+            detail: `팀원 ${team.filter((a) => a.placed).length}명이 출근했어요.`,
           },
           {
             time: "",

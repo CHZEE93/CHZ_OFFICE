@@ -6,7 +6,11 @@ export async function reply(id: number, messages: Message[]) {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, messages: messages.slice(-6) }),
+      body: JSON.stringify({
+        id,
+        member: staff[id],
+        messages: messages.slice(-6),
+      }),
       signal: AbortSignal.timeout(28000),
     });
     const data = await res.json();

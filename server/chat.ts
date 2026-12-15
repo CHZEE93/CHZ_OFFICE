@@ -21,8 +21,18 @@ export function chat(env: Record<string, string>) {
         body += chunk;
         if (body.length > 24000) throw Error();
       }
-      const { id, messages } = JSON.parse(body);
-      const member = Number.isInteger(id) && staff[id];
+      const { id, messages, member = staff[id] } = JSON.parse(body);
+      if (
+        !Number.isInteger(id) ||
+        !staff[id] ||
+        !member ||
+        ![0, 1, 2].includes(member.dept) ||
+        typeof member.name !== "string" ||
+        member.name.length > 10 ||
+        typeof member.role !== "string" ||
+        member.role.length > 24
+      )
+        throw Error();
       const role =
         member &&
         departments[member.dept] + " " + member.role + " " + member.name;

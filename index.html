@@ -33,7 +33,15 @@
     </main>
     <section id="workspace" hidden></section>
     <footer class="box">
-      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 <em></em
+      <button id="dimension">3D 보기</button>
+      <div id="camera" hidden>
+        <button data-action="left" aria-label="왼쪽 회전">↶</button
+        ><button data-action="right" aria-label="오른쪽 회전">↷</button
+        ><button data-action="out" aria-label="축소">−</button
+        ><button data-action="in" aria-label="확대">＋</button
+        ><button data-action="reset">초기화</button>
+      </div>
+      <em></em><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 <em></em
       ><kbd>E</kbd> 대화 <em></em
       ><svg width="16" height="20" viewBox="0 0 16 20">
         <path
@@ -65,6 +73,10 @@
       <p>
         새 업무로 요청한 결과는 대표실에서 검토할 수 있어요. 일반 대화는
         자료에만 남아요.
+      </p>
+      <p>
+        하단에서 2D와 3D를 전환하세요. 3D에서 ↶ ↷로 시점을 돌리고 ＋ −로
+        확대·축소해요. 확대하면 카메라가 나를 따라갑니다.
       </p>
       <p>Esc로 창 닫기 · API 키가 없으면 모의 응답</p>
     </dialog>

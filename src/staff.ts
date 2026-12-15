@@ -1,6 +1,6 @@
 export const departments = ["리서치팀", "기획팀", "개발팀"];
 // Keep existing IDs stable for stored results. Seats 0, 1, 2 are front, rear left, rear right.
-export const staff = [
+const initial = [
   { name: "루미", role: "리서처", dept: 0, seat: 0 },
   { name: "모모", role: "기획자", dept: 1, seat: 0 },
   { name: "코비", role: "개발자", dept: 2, seat: 0 },
@@ -11,6 +11,57 @@ export const staff = [
   { name: "테오", role: "백엔드 개발자", dept: 2, seat: 1 },
   { name: "리오", role: "QA 엔지니어", dept: 2, seat: 2 },
 ];
+export const defaults = initial.map((member, avatar) => ({
+  ...member,
+  avatar,
+}));
+export type Member = (typeof defaults)[number];
+const key = "chz-staff-v1";
+export function validStaff(list: Member[]) {
+  const seen = new Set<string>();
+  return (
+    Array.isArray(list) &&
+    list.length === defaults.length &&
+    list.every((m) => {
+      if (
+        !m ||
+        typeof m.name !== "string" ||
+        typeof m.role !== "string" ||
+        !m.name.trim() ||
+        !m.role.trim() ||
+        m.name.length > 10 ||
+        m.role.length > 24 ||
+        !Number.isInteger(m.avatar) ||
+        m.avatar < 0 ||
+        m.avatar > 9
+      )
+        return false;
+      if (m.dept === -1) return m.seat === -1;
+      const pos = m.dept + "/" + m.seat;
+      if (
+        ![0, 1, 2].includes(m.dept) ||
+        ![0, 1, 2].includes(m.seat) ||
+        seen.has(pos)
+      )
+        return false;
+      seen.add(pos);
+      return true;
+    })
+  );
+}
+function restore(): Member[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    if (validStaff(value)) return value;
+  } catch {}
+  return structuredClone(defaults);
+}
+export const staff = restore();
+export function persist(list: Member[]) {
+  if (!validStaff(list)) throw Error("잘못된 팀원 설정");
+  localStorage.setItem(key, JSON.stringify(list));
+  staff.splice(0, staff.length, ...structuredClone(list));
+}
 export const centers = [176, 504, 832];
 export const seats = centers.map((x) => [
   { x, y: 316 },

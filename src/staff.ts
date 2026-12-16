@@ -1,3 +1,4 @@
+import { validConnection, type Engine } from "./agents/providers";
 export const departments = ["리서치팀", "기획팀", "개발팀"];
 // Keep existing IDs stable for stored results. Seats 0, 1, 2 are front, rear left, rear right.
 const initial = [
@@ -14,6 +15,8 @@ const initial = [
 export const defaults = initial.map((member, avatar) => ({
   ...member,
   avatar,
+  engine: "auto" as Engine,
+  model: "",
 }));
 export type Member = (typeof defaults)[number];
 const key = "chz-staff-v1";
@@ -25,6 +28,7 @@ export function validStaff(list: Member[]) {
     list.every((m) => {
       if (
         !m ||
+        !validConnection(m) ||
         typeof m.name !== "string" ||
         typeof m.role !== "string" ||
         !m.name.trim() ||
@@ -52,7 +56,10 @@ export function validStaff(list: Member[]) {
 function restore(): Member[] {
   try {
     const value = JSON.parse(localStorage.getItem(key) || "null");
-    if (validStaff(value)) return value;
+    if (Array.isArray(value)) {
+      const migrated = value.map((m) => ({ engine: "auto", model: "", ...m }));
+      if (validStaff(migrated)) return migrated;
+    }
   } catch {}
   return structuredClone(defaults);
 }

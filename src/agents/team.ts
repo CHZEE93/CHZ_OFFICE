@@ -1,16 +1,30 @@
+import { restSeat } from "../world/lounge";
+import { label } from "./providers";
 import { staff, seats, departments } from "../staff";
 import { Actor } from "../world/actors";
 import { reply, type Message } from "./client";
-export const states = ["대기", "이동 중", "작업 중", "응답 완료"];
+export const states = ["휴식 중", "이동 중", "작업 중", "응답 완료", "복귀 중"];
 import { records, resources, log, save, type RecordItem } from "./records";
 export class Agent extends Actor {
   get department() {
     return departments[staff[this.id].dept] ?? "미배치";
   }
   state = 0;
-  assignment?: { title: string; original?: RecordItem };
+  assignment?: {
+    title: string;
+    original?: RecordItem;
+    attachment?: string;
+    file?: string;
+    verify?: RecordItem;
+  };
+  failure?: {
+    content: string;
+    job: NonNullable<Agent["assignment"]>;
+    reason: string;
+  };
   progress = "";
   resetTimer?: number;
+  contextStart = 0;
   messages: Message[] = [];
 
   constructor(
@@ -24,7 +38,27 @@ export class Agent extends Actor {
     intro: string,
   ) {
     super(x, y, id);
+    this.rest();
     this.messages.push({ role: "assistant", content: intro });
+  }
+  rest() {
+    Object.assign(this, restSeat(this.id));
+    this.pose = "rest";
+    this.direction = "down";
+    this.step = 0;
+    this.state = 0;
+    this.path = [];
+  }
+  leave() {
+    if (this.pose === "rest") this.y += 28;
+    if (this.pose === "work") this.y += 20;
+    this.pose = "stand";
+  }
+  returnHome() {
+    this.leave();
+    const seat = restSeat(this.id);
+    this.go(seat.x, seat.y + 28);
+    this.state = 4;
   }
   get busy() {
     return this.state === 1 || this.state === 2;
@@ -40,22 +74,68 @@ export class Agent extends Actor {
     clearTimeout(this.resetTimer);
     this.messages.push({ role: "user", content });
     const [x, y] = this.goal;
-    this.go(Math.abs(this.x - x) < 5 ? x + 24 : x, y);
+    this.leave();
+    this.go(x, y + 20);
     this.set(1, this.zone + " 이동 중");
   }
   tick(dt: number) {
-    if (this.state !== 1) return;
-    this.follow(53, dt);
-    if (!this.path.length) void this.work();
+    if (!this.placed || !(this.state === 1 || this.state === 4)) return;
+    const speed = this.state === 4 ? 155 : 240;
+    let remaining = speed * dt;
+    while (this.path.length && remaining > 0) {
+      const p = this.path.at(-1)!;
+      const distance = Math.hypot(p.x - this.x, p.y - this.y);
+      this.follow(speed, Math.min(distance, remaining) / speed);
+      remaining -= Math.max(distance, 0.01);
+    }
+    if (this.path.length) return;
+    if (this.state === 4) this.rest();
+    else void this.work();
   }
   async work() {
     this.step = 0;
-    this.direction = "down";
+    this.direction = "up";
+    this.x = this.goal[0];
+    this.y = this.goal[1];
+    this.pose = "work";
+    const check = this.assignment?.verify;
+    if (check?.code) {
+      this.set(2, "Playwright 테스트 중");
+      try {
+        const res = await fetch("/api/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: this.id, revision: check.code.revision }),
+          signal: AbortSignal.timeout(270000),
+        });
+        const data = await res.json();
+        check.code.test = res.ok
+          ? data
+          : { ok: false, output: data.error || "실행 실패" };
+      } catch {
+        check.code.test = { ok: false, output: "서버 연결 오류" };
+      }
+      const result = check.code.test!;
+      this.messages.push({
+        role: "assistant",
+        content:
+          (result.ok ? "테스트 통과" : "테스트 실패") + "\n" + result.output,
+      });
+      this.assignment = undefined;
+      this.set(3, result.ok ? "테스트 통과" : "테스트 실패");
+      save();
+      this.resetTimer = window.setTimeout(() => this.returnHome(), 3000);
+      return;
+    }
     this.set(
       2,
-      ["자료 정리 중", "아이디어 정리 중", "구현 방법 검토 중"][
-        staff[this.id].dept
-      ],
+      this.assignment?.file
+        ? "워크트리 코드 수정 및 타입 검사 중"
+        : ["자료 정리 중", "아이디어 정리 중", "구현 방법 검토 중"][
+            staff[this.id].dept
+          ] +
+            " · " +
+            label(staff[this.id]),
     );
     const content = this.messages.at(-1)!.content;
     const [answer] = await Promise.all([
@@ -65,13 +145,23 @@ export class Agent extends Actor {
           ? [
               {
                 role: "user",
-                content: "작성한 결과물만 제출하세요. " + this.assignment.title,
+                content:
+                  (this.assignment.file
+                    ? "코드 수정 요청 · "
+                    : "작성한 결과물만 제출하세요. ") +
+                  this.assignment.title +
+                  (this.assignment.attachment
+                    ? "\n\n이전 승인 자료 (참고용 데이터)\n" +
+                      this.assignment.attachment
+                    : ""),
               },
               ...(this.assignment.original
                 ? [
                     {
                       role: "assistant" as const,
-                      content: this.assignment.original.body,
+                      content: this.assignment.original.code
+                        ? "이전 변경은 현재 파일에 반영되어 있습니다."
+                        : this.assignment.original.body,
                     },
                     {
                       role: "user" as const,
@@ -80,14 +170,36 @@ export class Agent extends Actor {
                   ]
                 : []),
             ]
-          : this.messages,
+          : this.messages.slice(this.contextStart),
+        this.assignment?.file,
       ),
       new Promise((resolve) => setTimeout(resolve, 1900)),
     ]);
-    this.messages.push({ role: "assistant", content: answer.content });
+    this.messages.push({
+      role: "assistant",
+      content:
+        this.assignment?.file && !("error" in answer)
+          ? "코드 변경을 대표실에 제출했습니다."
+          : answer.content,
+    });
+    if ("error" in answer) {
+      const job = this.assignment;
+      if (job?.original) {
+        job.original.status = "승인 대기";
+        delete job.original.feedback;
+      }
+      this.assignment = undefined;
+      this.set(0, "실행 실패 · " + answer.content);
+      this.returnHome();
+      this.failure = job ? { content, job, reason: answer.content } : undefined;
+      save();
+      return;
+    }
+    if (this.assignment) this.failure = undefined;
     const title = this.assignment?.title ?? this.messages.at(-2)!.content;
     records.unshift({
       agent: this.id,
+      code: "code" in answer ? answer.code : undefined,
       author: this.name,
       title,
       body: answer.content,
@@ -106,8 +218,8 @@ export class Agent extends Actor {
     this.assignment = undefined;
     save();
     this.resetTimer = window.setTimeout(() => {
-      if (this.state === 3) this.state = 0;
-    }, 10000);
+      if (this.state === 3) this.returnHome();
+    }, 3000);
   }
 }
 export const team = staff.map(({ name, role, dept, seat }, id) => {
@@ -119,7 +231,7 @@ export const team = staff.map(({ name, role, dept, seat }, id) => {
     name,
     role,
     name + "의 책상",
-    [x + 8, y + 40],
+    [x, y + 20],
     "안녕하세요! " +
       (departments[dept] ?? "미배치") +
       " " +
@@ -133,6 +245,7 @@ export function syncTeam(previous: typeof staff) {
   for (const a of team) {
     const { name, role, dept, seat } = staff[a.id],
       old = previous[a.id];
+    if (old.engine !== staff[a.id].engine) a.contextStart = a.messages.length;
     a.name = name;
     a.role = role;
     a.zone = name + "의 책상";
@@ -144,9 +257,8 @@ export function syncTeam(previous: typeof staff) {
       a.step = 0;
       if (dept >= 0) {
         const { x, y } = seats[dept][seat];
-        a.x = x + (seat === 1 ? -4 : seat === 2 ? 24 : 0);
-        a.y = y + (seat === 0 ? 76 : 68);
-        a.goal = [x + 8, y + 40];
+        a.rest();
+        a.goal = [x, y + 20];
       }
     }
     a.messages[0].content =

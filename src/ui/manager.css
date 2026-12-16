@@ -288,3 +288,123 @@ aside .top #manage {
 #manager :is(input, select):focus-visible {
   outline: 2px solid var(--mint);
 }
+#manager .settings {
+  background: #1e253d;
+}
+.profileTabs,
+.modelLine,
+.services {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.serviceHead,
+.services div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.serviceHead {
+  margin-bottom: 10px;
+  font: 15px pixel;
+  color: var(--mint);
+}
+#manager #recheck {
+  font-size: 12px;
+  padding: 6px;
+  flex: none;
+}
+.services {
+  gap: 5px;
+}
+.services div {
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: #141a30;
+  border-radius: 7px;
+  font: 12px pixel;
+}
+#manager .services small {
+  font-size: 11px;
+  color: #ffc997;
+}
+#manager .services small[data-ok="true"] {
+  color: var(--mint);
+}
+#manager .modelLine {
+  grid-template-columns: 0.85fr 1.15fr;
+  margin: 0;
+}
+#manager .modelLine label {
+  min-width: 0;
+}
+#manager #engine {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+#manager #model {
+  font-size: 13px;
+}
+#manager .aiSettings small {
+  font-size: 12px;
+}
+#policy {
+  display: block;
+  margin-bottom: 12px;
+}
+#path {
+  float: right;
+}
+#manager textarea {
+  display: block;
+  width: 100%;
+  height: 115px;
+  resize: vertical;
+  color: white;
+  background: #141a30;
+  border: 1px solid #506081;
+  border-radius: 8px;
+  padding: 10px;
+  font: 14px/1.6 Galmuri11;
+  margin-top: 7px;
+}
+#compose #parallel {
+  margin: 12px 0;
+  background: #edf1fa;
+  color: #26304c;
+  padding: 10px;
+  border-radius: 8px;
+}
+#parallel summary {
+  cursor: pointer;
+}
+#compose #parallel div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#compose #parallel button {
+  font: 13px pixel;
+  border: 1px solid #8091ad;
+  border-radius: 6px;
+  padding: 6px;
+  color: #26304c;
+}
+#compose #parallel button[aria-pressed="true"] {
+  background: #244048;
+  color: #82f5d7;
+}
+#handoff {
+  margin: 10px 0;
+  cursor: pointer;
+}
+#handoff pre {
+  max-height: 110px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px/1.5 Galmuri11;
+}

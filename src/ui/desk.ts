@@ -1,3 +1,5 @@
+import { label } from "../agents/providers";
+import { staff } from "../staff";
 import { initManager } from "./manager";
 import { departments } from "../staff";
 import { team } from "../agents/team";
@@ -7,7 +9,12 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) =>
   document.querySelector<T>(q)!;
 const workspace = $("#workspace"),
   dialog = $<HTMLDialogElement>("#compose");
-const scheduled: { agent: number; title: string; due: number }[] = [];
+const scheduled: {
+  agent: number;
+  title: string;
+  due: number;
+  attachment?: string;
+}[] = [];
 let view = "office";
 export const inOffice = () => view === "office";
 function node(parent: HTMLElement, tag: string, text: string, cls = "") {
@@ -37,23 +44,37 @@ function change(next: string) {
   workspace.scrollTop = 0;
   render();
 }
-function submit(agent: number, title: string, original?: RecordItem) {
+function submit(
+  agent: number,
+  title: string,
+  original?: RecordItem,
+  attachment?: string,
+  file?: string,
+) {
   const a = team[agent];
   if (original) {
     original.status = "수정 요청";
     original.feedback = title;
   }
-  a.send(title, { title: original?.title ?? title, original });
+  a.send(title, {
+    title: original?.title ?? title,
+    original,
+    attachment,
+    file,
+  });
   log(a.name, (original ? "수정 요청 · " : "업무 접수 · ") + title);
   render();
 }
-function compose(original?: RecordItem) {
+function compose(original?: RecordItem, prior?: RecordItem) {
   if (!team.some((a) => a.placed)) {
     $("#manage").click();
     return;
   }
   dialog.innerHTML = `<form><div class="top"><h2>${original ? "수정 요청" : "새 업무"}</h2><button type="button" aria-label="창 닫기">×</button></div>
+  ${prior ? '<details id="handoff"><summary>승인 자료 첨부 · 내용 확인</summary><small>선택한 팀원의 서비스로 아래 자료도 전송됩니다.</small><pre></pre></details>' : ""}
  <label>담당자<select></select></label>
+ ${original ? "" : '<details id="parallel"><summary>함께 배정할 팀원 선택</summary><small>각자 같은 요청을 받아 별도 결과를 제출합니다. 선택 인원별로 사용량이 발생할 수 있습니다.</small><div></div></details>'}
+ ${original ? "" : '<button type="button" id="coding" aria-pressed="false">〈 / 〉 코드 수정 · 워크트리</button><div id="codeForm" hidden><small>전용 브랜치의 선택 파일 전체를 지정한 AI에 전송합니다. 수정 후 타입 검사까지 실행합니다. 자동·모의 서비스는 팀원 관리에서 변경하세요.</small><div id="files"></div></div>'}
  <label>${original ? "수정할 내용" : "업무 내용"}<textarea required maxlength="800" placeholder="원하는 결과물과 조건을 입력하세요"></textarea></label>
  ${original ? "" : '<label>예약 시각 (선택)<input type="datetime-local"></label><small>비우면 바로 실행합니다. 예약은 이 탭을 유지하는 동안만 유효하며 새로고침하면 취소됩니다.</small>'}
  <p role="alert"></p><button class="primary">${original ? "수정 보내기" : "업무 배정"}</button></form>`;
@@ -63,7 +84,12 @@ function compose(original?: RecordItem) {
     const group = document.createElement("optgroup");
     group.label = dept;
     for (const a of team.filter((a) => a.department === dept))
-      group.append(new Option(a.name + " · " + a.role, String(a.id)));
+      group.append(
+        new Option(
+          a.name + " · " + a.role + " / " + label(staff[a.id]),
+          String(a.id),
+        ),
+      );
     if (group.children.length) select.append(group);
   }
   select.value = String(
@@ -76,7 +102,75 @@ function compose(original?: RecordItem) {
       )?.id ??
       team.find((a) => a.placed)!.id,
   );
+  const attachment = prior?.body.slice(0, 10000);
+  if (prior) {
+    select.value = String(
+      team.find((a) => a.placed && a.id !== prior.agent && !a.busy)?.id ??
+        select.value,
+    );
+    $("#handoff pre").textContent = attachment ?? "";
+    $("#handoff summary").textContent =
+      (prior.author ?? "팀원") +
+      "의 승인 자료 첨부 · " +
+      (prior.body.length > 10000 ? "앞 10,000자만 전달" : "내용 확인");
+    text.placeholder = "첨부한 결과를 바탕으로 진행할 후속 업무를 입력하세요";
+  }
   select.disabled = !!original && team[original.agent].placed;
+  const extra = new Set<number>();
+  if (!original) {
+    const box = $("#parallel div");
+    const draw = () => {
+      box.replaceChildren();
+      extra.delete(+select.value);
+      for (const a of team.filter((a) => a.placed && a.id !== +select.value)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = a.name + " · " + label(staff[a.id]);
+        btn.setAttribute("aria-pressed", String(extra.has(a.id)));
+        btn.onclick = () => {
+          if (extra.has(a.id)) extra.delete(a.id);
+          else extra.add(a.id);
+          draw();
+        };
+        box.append(btn);
+      }
+      $("#parallel summary").textContent = extra.size
+        ? "함께 배정 · 총 " + (extra.size + 1) + "명"
+        : "함께 배정할 팀원 선택";
+    };
+    select.onchange = draw;
+    draw();
+  }
+  const toggle = dialog.querySelector<HTMLButtonElement>("#coding");
+  let target: HTMLSelectElement | undefined;
+  if (toggle)
+    toggle.onclick = async () => {
+      const box = $("#codeForm");
+      box.hidden = !box.hidden;
+      toggle.setAttribute("aria-pressed", String(!box.hidden));
+      const schedule = dialog.querySelector("input")!;
+      schedule.disabled = !box.hidden;
+      schedule.value = "";
+      $("#compose p").textContent = "";
+      if (box.hidden || target) return;
+      const files = $("#files");
+      files.textContent = "파일 확인 중…";
+      try {
+        const res = await fetch("/api/targets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const list = await res.json();
+        target = document.createElement("select");
+        target.ariaLabel = "수정 파일";
+        target.append(new Option("수정할 파일 선택", ""));
+        for (const file of list.files) target.append(new Option(file, file));
+        files.replaceChildren(target);
+      } catch {
+        files.textContent = "저장소를 확인하세요.";
+      }
+    };
   $("#compose button").onclick = () => dialog.close();
   $<HTMLFormElement>("#compose form").onsubmit = (e) => {
     e.preventDefault();
@@ -88,21 +182,39 @@ function compose(original?: RecordItem) {
       alert.textContent = "내용을 입력하세요.";
       return;
     }
+    const ids = [agent, ...extra];
+    const coding = toggle?.getAttribute("aria-pressed") === "true";
+    const file = original?.code?.file || (coding ? target?.value : undefined);
+    if (coding && !file) {
+      alert.textContent = "수정할 파일을 선택하세요.";
+      return;
+    }
+    if (
+      file &&
+      (ids.some((i) => ["auto", "mock"].includes(staff[i].engine)) ||
+        (original && agent !== original.agent))
+    ) {
+      alert.textContent =
+        "원래 담당자를 배치하고 실행 서비스를 직접 지정하세요.";
+      return;
+    }
     if (when) {
       const due = new Date(when).getTime();
       if (!(due > Date.now())) {
         alert.textContent = "현재 시간 이후로 설정하세요.";
         return;
       }
-      scheduled.push({ agent, title, due });
-      log(team[agent].name, "예약 등록 · " + title);
+      for (const agent of ids) {
+        scheduled.push({ agent, title, due, attachment });
+        log(team[agent].name, "예약 등록 · " + title);
+      }
       change("review");
     } else {
-      if (team[agent].busy) {
+      if (ids.some((id) => team[id].busy)) {
         alert.textContent = "담당자가 작업 중입니다. 완료 후 다시 보내 주세요.";
         return;
       }
-      submit(agent, title, original);
+      for (const id of ids) submit(id, title, original, attachment, file);
       if (!original) change("office");
     }
     dialog.close();
@@ -139,12 +251,46 @@ function render() {
         render();
       });
     }
+    for (const a of team) {
+      const failure = a.failure;
+      if (!failure || a.assignment) continue;
+      const row = node(workspace, "article", "");
+      node(row, "small", a.name + " · 실행 실패");
+      node(row, "h3", failure.job.title);
+      node(row, "p", failure.reason);
+      if (
+        a.placed &&
+        !a.busy &&
+        (!failure.job.original || failure.job.original.status === "승인 대기")
+      )
+        action(row, "다시 실행", () =>
+          submit(
+            a.id,
+            failure.content,
+            failure.job.original,
+            failure.job.attachment,
+            failure.job.file,
+          ),
+        );
+      action(row, "닫기", () => {
+        a.failure = undefined;
+        render();
+      });
+    }
     for (const a of team)
       if (a.assignment)
         node(
           workspace,
           "article",
-          a.name + " · 진행 중  /  " + a.assignment.title,
+          a.name +
+            " · " +
+            label(staff[a.id]) +
+            (a.assignment.verify
+              ? " · 테스트 중 / "
+              : a.assignment.file
+                ? " · 코드 수정 / "
+                : " · 진행 중  /  ") +
+            a.assignment.title,
         );
     node(workspace, "h3", "승인 대기 " + waiting.length + "건");
     if (!waiting.length) {
@@ -195,7 +341,7 @@ function render() {
         "small",
         rows.length +
           "건  ·  모의 응답 " +
-          rows.filter((r) => r.source !== "OpenAI").length +
+          rows.filter((r) => r.source.includes("모의 응답")).length +
           "건  ·  " +
           (measured.length
             ? measured.reduce((n, r) => n + r.tokens!, 0).toLocaleString() +
@@ -206,7 +352,7 @@ function render() {
     node(
       workspace,
       "p",
-      "막대는 전체 응답 중 팀원별 비중입니다. 토큰 수는 OpenAI가 반환한 사용량만 합산합니다.",
+      "막대는 전체 응답 중 팀원별 비중입니다. 토큰 수는 연결 서비스가 반환한 사용량만 합산합니다.",
     );
   }
 }
@@ -224,7 +370,43 @@ function card(r: RecordItem) {
       r.status,
   );
   node(row, "h3", r.title);
-  node(row, "p", r.body);
+  if (r.code) {
+    const details = node(row, "details", "");
+    node(
+      details,
+      "summary",
+      r.code.file +
+        " · 타입 검사 " +
+        (r.code.typed ? "통과" : "실패") +
+        " · 변경 보기",
+    );
+    node(details, "pre", r.body);
+    node(
+      details,
+      "small",
+      "코드를 확인한 후 실행하세요. Playwright가 이 PC에서 해당 브랜치의 코드를 실행합니다. 승인해도 자동 병합되지 않습니다.",
+    );
+    const a = team[r.agent];
+    if (r.code.revision && a.placed && !a.busy)
+      action(details, "워크트리 테스트 실행", () => {
+        a.send("테스트 실행", { title: r.title, verify: r });
+        render();
+      });
+    if (!r.code.revision)
+      node(
+        details,
+        "p",
+        "변경이 크거나 비어 있습니다. 워크트리에서 확인하세요.",
+      );
+    if (r.code.test)
+      node(
+        row,
+        "pre",
+        (r.code.test.ok ? "테스트 통과" : "테스트 실패") +
+          "\n" +
+          r.code.test.output,
+      );
+  } else node(row, "p", r.body);
   if (r.feedback) node(row, "p", "수정 요청 · " + r.feedback);
   const buttons = node(row, "div", "", "actions");
   function decide(status: "승인 완료" | "반려") {
@@ -233,10 +415,13 @@ function card(r: RecordItem) {
     save();
   }
   if (r.status === "승인 대기") {
-    action(buttons, "승인", () => decide("승인 완료"), "primary");
+    if (!r.code || (r.code.typed && r.code.test?.ok))
+      action(buttons, "승인", () => decide("승인 완료"), "primary");
     action(buttons, "수정 요청", () => compose(r));
     action(buttons, "반려", () => decide("반려"));
   }
+  if (r.status === "승인 완료")
+    action(buttons, "후속 업무 배정", () => compose(undefined, r));
   if (r.status === "승인 완료")
     action(buttons, "결과 다운로드", () => {
       const a = document.createElement("a");
@@ -285,7 +470,7 @@ export function initDesk(stop: () => void) {
     for (const s of [...scheduled])
       if (s.due <= Date.now() && !team[s.agent].busy) {
         scheduled.splice(scheduled.indexOf(s), 1);
-        submit(s.agent, s.title);
+        submit(s.agent, s.title, undefined, s.attachment);
       }
   }, 1000);
   render();

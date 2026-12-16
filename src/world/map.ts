@@ -1,3 +1,4 @@
+import { sofas } from "./lounge";
 import { seats, centers } from "../staff";
 import { brush, random, type C } from "./pixels";
 export type Point = { x: number; y: number };
@@ -225,7 +226,8 @@ export function paintOffice(c: C) {
       for (let i = 0; i < 3; i++)
         r(x - 47 + i * 6, y - 19 - i * 4, 4, 3 + i * 4, colors[i]);
     } else plant(x - 38, y - 16, false);
-    chair(x - 30, y + 24, edge);
+    chair(x, y + 20, edge);
+    solid(x - 20, y + 16, 40, 12);
   }
 
   for (const [dept, desks] of seats.entries()) {
@@ -235,7 +237,7 @@ export function paintOffice(c: C) {
     shelf(center - 108, 272);
     plant(center + 122, 324);
   }
-  workstation(504, 552, 3);
+
   // Meeting room, six chairs, shared laptop and whiteboard.
   for (const x of [116, 176, 236]) chair(x, 516, "#5b879a");
   solid(82, 509, 188, 45);
@@ -253,25 +255,28 @@ export function paintOffice(c: C) {
   for (const x of [116, 176, 236]) chair(x, 570, "#5b879a");
   plant(46, 500);
   plant(306, 594);
-  // Open collaboration area, without enclosing walls.
-  solid(732, 496, 192, 12);
-  for (const x of [744, 906]) {
-    box(x, 474, 6, 33, steel, frame);
-    box(x - 7, 504, 20, 5, silver, frame);
-  }
-  box(730, 432, 196, 62, steel, frame, 2);
-  box(734, 436, 188, 54, "#e8edf1", frame);
-  for (let col = 0; col < 3; col++) {
-    const a = 739 + col * 61;
-    r(a, 441, 56, 6, ["#438db9", "#de8359", "#418c77"][col]);
-    for (let i = 0; i < 4 - col; i++) {
-      const x = a + (i % 2) * 28,
-        y = 451 + Math.floor(i / 2) * 17;
-      r(x, y, 24, 13, ["#ffdb7e", "#a6dacf", "#ffb7a4", "#ceb8ff"][i]);
-      r(x + 3, y + 3, 17, 2, steel);
-      r(x + 3, y + 7, 10, 1, steel);
+
+  tiles(364, 456, 620, 160, ["#698e87", "#87b6aa", "#8ab9aa"]);
+  for (const { x, y, color } of sofas) {
+    const ty = y === 496 ? 584 : 496;
+    box(x - 90, y - 27, 180, 45, color, ink, 3);
+    solid(x - 90, y - 15, 180, 34);
+    for (const dx of [-56, 0, 56]) {
+      box(x + dx - 27, y - 22, 54, 21, color, ink, 1);
+      r(x + dx - 24, y - 20, 48, 3, "#ffffff72");
+      box(x + dx - 27, y, 54, 15, color, ink, 1);
+      r(x + dx - 24, y + 2, 48, 4, "#ffffff64");
     }
+    for (const s of [-1, 1]) box(x + s * 85 - 5, y - 10, 10, 24, color, ink, 2);
+    solid(x - 50, ty - 12, 100, 24);
+    plank(x - 50, ty - 19, 100, 28);
+    mug(x - 36, ty - 3);
+    mug(x + 27, ty - 3);
+    box(x - 15, ty - 13, 26, 14, white);
+    r(x - 13, ty - 11, 10, 9, "#5a91ad");
+    r(x, ty - 10, 8, 2, steel);
+    r(x, ty - 6, 6, 2, steel);
   }
-  for (const x of [702, 954]) plant(x, 508);
-  for (const x of [786, 832, 878]) chair(x, 562, "#526788");
+  for (const x of [392, 552, 800, 960]) plant(x, 604);
+  for (const x of [600, 752]) plant(x, 498);
 }

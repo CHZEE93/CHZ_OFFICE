@@ -12,7 +12,7 @@ const world = document.querySelector<HTMLElement>("#world")!,
   ctx = canvas.getContext("2d")!;
 const bg = canvas.cloneNode() as HTMLCanvasElement;
 paintOffice(bg.getContext("2d")!);
-const me = new Actor(480, 440, -1),
+const me = new Actor(480, 411, -1),
   actors = [...team, me];
 const tags = actors.map((a, i) => {
   const tag = document.createElement("button");
@@ -36,7 +36,7 @@ world.append(voxel);
 const controls = document.querySelector<HTMLElement>("#camera")!;
 const toggle = document.querySelector<HTMLButtonElement>("#dimension")!;
 const labels = Array.from(
-  world.querySelectorAll<HTMLElement>(".dept,.meeting"),
+  world.querySelectorAll<HTMLElement>(".dept,.meeting,.lounge"),
 );
 let view: ReturnType<typeof import("./world/voxel").createView> | undefined;
 let three = false;
@@ -147,14 +147,22 @@ const clock = () =>
     .slice(0, 5));
 clock();
 setInterval(clock, 10000);
-function near() {
-  return team.find((a) => a.placed && Math.hypot(a.x - me.x, a.y - me.y) < 34);
+function near(range = 34) {
+  return team.find(
+    (a) =>
+      a.placed &&
+      (Math.hypot(a.x - me.x, a.y - me.y) < range ||
+        Math.hypot(a.goal[0] - me.x, a.goal[1] - me.y) < 38),
+  );
 }
 window.onkeydown = (e) => {
   if (document.querySelector("dialog[open]") || !inOffice()) return;
   if (e.key === "Escape") panel.close();
   if (e.target instanceof HTMLInputElement) return;
-  if (e.code === "KeyE" && near()) panel.open(near()!);
+  if (e.code === "KeyE") {
+    const a = near(84);
+    if (a) panel.open(a);
+  }
   if (
     [
       "ArrowUp",
@@ -207,6 +215,7 @@ function frame(now: number) {
     a.tick(dt);
     const tag = tags[a.id];
     tag.hidden = !a.placed;
+    if (tag.dataset.pose !== a.pose) tag.dataset.pose = a.pose;
     if (!a.placed) continue;
     if (tag.dataset.state !== String(a.state) || tag.dataset.name !== a.name) {
       tag.dataset.name = a.name;

@@ -77,3 +77,27 @@ footer.box,
 .tag:not(.t3):after {
   left: calc(50% - 0.27cqw);
 }
+
+.sign.lounge {
+  left: 67%;
+  top: 72%;
+  background: #285659;
+  border-color: #78d2bf;
+}
+.tag[data-pose="rest"] i {
+  background: #73e2be;
+}
+.tag[data-state="4"] {
+  font-size: 1.04cqw;
+}
+
+.three .tag[data-pose="rest"] {
+  font-size: clamp(10px, 1.08cqw, 16px);
+  padding: 0.12cqw 0.38cqw;
+  max-width: 5.4cqw;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#world:not(.three) .tag[data-pose="work"] {
+  margin-top: -3.6cqw;
+}

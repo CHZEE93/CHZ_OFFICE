@@ -14,9 +14,15 @@ export function pet(
   yaw: number,
 ) {
   const { kind, fur, shirt, accent, glasses, tie } = animal(a.id);
+  const seated = a.pose !== "stand",
+    working = a.pose === "work";
   const beat = time * 1.85 + a.id * 1.7,
     walk = Math.sin(a.step);
-  const bounce = a.step ? Math.abs(walk) * 1.35 : Math.sin(beat) * 0.35;
+  const bounce = working
+    ? Math.sin(time * 6) * 0.7
+    : a.step
+      ? Math.abs(walk) * 1.35
+      : Math.sin(beat) * 0.35;
   const turn =
     a.direction === "left"
       ? -1.45
@@ -52,6 +58,7 @@ export function pet(
     leather = "#362b30",
     linen = "#fff7ea";
   ball(1, 0.55, 0, 16, 0.45, 11, "#a38983");
+  if (seated) pose.setPosition(a.x, 6, a.y);
   ball(Math.sin(beat) * 1.6, 19 + bounce, -8, 4, 4, 5, fur);
   // Half-extents match the unit-radius head geometry.
   target = tailoring;
@@ -65,14 +72,33 @@ export function pet(
   for (const i of [-1, 1]) {
     const lift = Math.max(0, i * walk) * 3.8,
       z = i * walk * 5;
-    ball(i * 5, 11 + lift, z, 4.35, 8, 5, slacks);
-    ball(i * 5, 3 + lift, z + 1.8, 4.6, 2.9, 7.1, leather);
-    ball(i * 12.8, 29 + bounce, -z, 3.25, 8.9, 4.6, shirt, i * 0.09);
-    ball(i * 13.5, 21 + bounce, -z, 3.2, 1.3, 4.3, linen);
+    if (seated) {
+      ball(i * 5, 17, 6, 4.35, 4, 10, slacks);
+      ball(i * 5, 9, 13, 4, 8, 4, slacks);
+      ball(i * 5, 1, 15, 4.6, 2.9, 7, leather);
+      const tap = working
+        ? Math.sin(time * 16 + i * 1.5) * 1.7
+        : Math.max(0, Math.sin(beat)) * 4;
+      const h = working ? 33 : 23 + tap;
+      ball(i * 12, 29, 4, 3.5, 6, 6, shirt);
+      ball(i * 12, h - 2, working ? 12 : 8, 3.5, 3.8, 7, shirt);
+      target = mesh;
+      ball(i * 11, h + (working ? tap : 0), working ? 21 : 13, 3.5, 3, 4, fur);
+      if (!working && i === 1) {
+        ball(6, h, 14, 5, 5, 5, linen);
+        ball(6, h + 4, 14, 4, 0.7, 4, "#704831");
+      }
+      target = tailoring;
+    } else {
+      ball(i * 5, 11 + lift, z, 4.35, 8, 5, slacks);
+      ball(i * 5, 3 + lift, z + 1.8, 4.6, 2.9, 7.1, leather);
+      ball(i * 12.8, 29 + bounce, -z, 3.25, 8.9, 4.6, shirt, i * 0.09);
+      ball(i * 13.5, 21 + bounce, -z, 3.2, 1.3, 4.3, linen);
+    }
     ball(i * 5, 30 + bounce, 8, 2, 8.3, 1, shirt, -i * 0.43);
     ball(i * 3.8, 35 + bounce, 9, 1.65, 3.8, 0.9, linen, -i * 0.65);
     target = mesh;
-    ball(i * 13.6, 18 + bounce, -z, 3.3, 3.6, 4, fur);
+    if (!seated) ball(i * 13.6, 18 + bounce, -z, 3.3, 3.6, 4, fur);
     target = tailoring;
   }
   if (!tie) {
@@ -80,9 +106,30 @@ export function pet(
     ball(6, 31 + bounce, 9.8, 2.7, 1, 0.3, "#68a99f");
   }
   target = mesh;
+  if (working) {
+    target = tailoring;
+    for (let j = 0; j < 4; j++) {
+      const w = 5 + ((Math.floor(time * 6) + j * 4) % 16);
+      ball(
+        13 - w / 2,
+        42 + j * 4,
+        39,
+        w / 2,
+        0.9,
+        0.6,
+        j % 2 ? "#71ffb4" : "#86eaff",
+      );
+    }
+    target = mesh;
+  }
   // Tilt the face toward the elevated camera, keeping ears and muzzle attached.
   face
-    .makeRotationX(-0.36)
+    .makeRotationX(working ? 0.15 + 0.06 * Math.sin(time * 3) : -0.36)
+    .multiply(
+      part.makeRotationY(
+        seated ? Math.sin(beat * 0.44) * (working ? 0.13 : 0.35) : 0,
+      ),
+    )
     .multiply(part.makeScale(0.73, 0.78, 0.77))
     .setPosition(0, 50 + bounce, 0)
     .premultiply(pose);

@@ -1,3 +1,4 @@
+import { sofas } from "./lounge";
 import { centers, seats } from "../staff";
 import { random } from "./pixels";
 
@@ -159,7 +160,7 @@ export function office(b: Box, soft: Box, round: Box) {
         3,
         books[(id + i) % 5],
       );
-    chair(x - 30, z + 24, accent);
+    chair(x, z + 20, accent);
   }
   for (const [id, desks] of seats.entries()) {
     for (const { x, y } of desks) station(x, y, id);
@@ -178,7 +179,7 @@ export function office(b: Box, soft: Box, round: Box) {
     }
     plant(cx + 122, 318);
   }
-  station(504, 552, 3);
+
   soft(181, 463, 0, 330, 16, 28, steel);
   soft(181, 463, 28, 330, 16, 4, trim);
   for (const z of [487, 600]) soft(340, z, 0, 12, 40, 32, steel);
@@ -191,22 +192,29 @@ export function office(b: Box, soft: Box, round: Box) {
   for (const x of [110, 238]) soft(x, 530, 36, 22, 18, 1, paper);
   plant(46, 494);
   plant(306, 588);
-  for (const x of [744, 906]) soft(x, 502, 0, 7, 10, 75, steel);
-  soft(828, 502, 22, 196, 7, 60, navy);
-  soft(828, 506, 25, 190, 2, 54, "#edf7fd");
-  for (let i = 0; i < 3; i++) {
-    soft(767 + i * 61, 508, 70, 56, 2, 6, accents[i]);
-    for (let j = 0; j < 4 - i; j++)
-      soft(
-        753 + i * 61 + (j % 2) * 27,
-        508,
-        50 - Math.floor(j / 2) * 18,
-        23,
-        2,
-        14,
-        books[(i + j) % 5],
-      );
+
+  soft(674, 536, 0, 626, 164, 1, "#598d86");
+  soft(674, 536, 1, 618, 156, 1, "#92c3b6");
+  for (const { x, y: z, color } of sofas) {
+    soft(x, z, 2, 180, 40, 9, navy);
+    for (const dx of [-56, 0, 56]) {
+      soft(x + dx, z, 10, 55, 38, 12, color);
+      soft(x + dx, z - 17, 14, 55, 10, 30, color);
+      soft(x + dx, z - 11, 33, 47, 2, 2, "#ffe4bf");
+    }
+    for (const s of [-1, 1]) soft(x + s * 86, z, 7, 9, 42, 23, color);
+    const t = z === 496 ? 584 : 496;
+    soft(x, t, 2, 84, 20, 13, wood);
+    soft(x, t, 15, 104, 32, 5, oak);
+    for (const s of [-1, 1]) {
+      round(x + s * 34, t, 20, 12, 12, 2, paper);
+      round(x + s * 34, t, 22, 8, 8, 9, paper);
+      round(x + s * 34, t, 31, 7, 7, 1, wood);
+    }
+    soft(x, t, 20, 27, 18, 2, paper);
+    soft(x - 6, t, 22, 11, 16, 1, "#6d95be");
+    for (let i = 0; i < 4; i++) soft(x + 6, t - 5 + i * 3, 22, 9, 1, 1, steel);
   }
-  for (const x of [702, 954]) plant(x, 502);
-  for (const x of [786, 832, 878]) chair(x, 562, "#5b749b");
+  for (const x of [392, 552, 800, 960]) plant(x, 598);
+  for (const x of [600, 752]) plant(x, 493);
 }

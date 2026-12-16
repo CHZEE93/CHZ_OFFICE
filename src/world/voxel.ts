@@ -41,10 +41,10 @@ export function createView(
     return { mesh, add };
   }
   const room = batch(4096),
-    soft = batch(900, new RoundedBoxGeometry(1, 1, 1, 2, 0.19)),
-    foliage = batch(200, new T.SphereGeometry(0.5, 12, 9)),
-    tailoring = batch(300, new RoundedBoxGeometry(2, 2, 2, 1, 0.48)),
-    people = batch(500, new T.SphereGeometry(1, 20, 14));
+    soft = batch(1200, new RoundedBoxGeometry(1, 1, 1, 2, 0.19)),
+    foliage = batch(320, new T.SphereGeometry(0.5, 12, 9)),
+    tailoring = batch(420, new RoundedBoxGeometry(2, 2, 2, 1, 0.48)),
+    people = batch(700, new T.SphereGeometry(1, 20, 14));
   office(room.add, soft.add, foliage.add);
   soft.mesh.castShadow = true;
   foliage.mesh.castShadow = true;
@@ -110,10 +110,17 @@ export function createView(
     actors.forEach((a, i) => {
       if (!a.placed) return;
       pet(people.mesh, tailoring.mesh, a, time, angle);
-      pin(tags[i], a.x, a.y, animal(a.id).kind === "rabbit" ? 86 : 76);
+      pin(
+        tags[i],
+        a.x,
+        a.y,
+        (animal(a.id).kind === "rabbit" ? 86 : 76) +
+          (a.pose === "work" ? 38 : 0),
+      );
     });
     centers.forEach((x, i) => pin(labels[i], x, 86, 119));
     pin(labels[3], 180, 465, 17);
+    pin(labels[4], 676, 465, 74);
     people.mesh.instanceMatrix.needsUpdate = true;
     people.mesh.instanceColor!.needsUpdate = true;
     tailoring.mesh.instanceMatrix.needsUpdate = true;

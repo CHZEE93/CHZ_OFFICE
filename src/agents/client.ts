@@ -1,27 +1,41 @@
 import { staff } from "../staff";
 export type Message = { role: "assistant" | "user"; content: string };
-export async function reply(id: number, messages: Message[]) {
+export async function reply(id: number, messages: Message[], file?: string) {
   let failed = false;
+  const explicit = !!file || !["auto", "mock"].includes(staff[id].engine);
+  const failure = (content: string) => ({
+    error: true,
+    content,
+    source: "실행 실패",
+    tokens: null,
+  });
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         id,
+        file,
         member: staff[id],
-        messages: messages.slice(-6),
+        messages: messages
+          .slice(-6)
+          .map((m) => ({ ...m, content: m.content.slice(0, 12000) })),
       }),
-      signal: AbortSignal.timeout(28000),
+      signal: AbortSignal.timeout(file ? 240000 : 140000),
     });
     const data = await res.json();
-    if (data.answer)
+    if (data.answer && (!file || data.code))
       return {
         content: String(data.answer),
-        source: "OpenAI",
+        code: data.code,
+        source: String(data.source || "OpenAI"),
         tokens: typeof data.tokens === "number" ? data.tokens : null,
       };
+    if (explicit) return failure(data.error || "연결을 확인하세요.");
     failed = !data.mock;
   } catch {
+    if (explicit)
+      return failure("서버 연결이 끊겼거나 실행 시간이 초과되었습니다.");
     failed = true;
   }
   const q = messages.at(-1)!.content;

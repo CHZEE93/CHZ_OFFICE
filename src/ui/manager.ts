@@ -1,3 +1,5 @@
+import { connections } from "./connections";
+import { validConnection } from "../agents/providers";
 import "./manager.css";
 import { staff, defaults, departments, persist, type Member } from "../staff";
 import { team, syncTeam } from "../agents/team";
@@ -27,11 +29,11 @@ export function initManager(
   dialog.innerHTML = `<div class="mgrHead"><h2 id="manageTitle">팀원 관리</h2><small></small><button aria-label="관리 닫기">×</button></div>
  <div class="mgrBody"><div class="plan"><h3>팀별 배치</h3><div class="groups"></div><div class="bench"></div>
  <p>인원을 줄이면 뒷자리부터 미배치로 이동합니다. 늘리면 미배치 팀원을 빈자리에 배치합니다.</p></div>
- <div class="edit"><h3>팀원 프로필</h3>
+ <div class="settings"><div class="profileTabs"><button id="profileTab" aria-pressed="true">팀원 프로필</button><button id="aiTab" aria-pressed="false">AI 설정</button></div><div class="edit">
  <div class="identity"><div id="portrait"></div><div><label>이름<input maxlength="10" autocomplete="off"></label><label>직무<input maxlength="24" autocomplete="off"></label></div></div>
  <label>소속 팀 · 좌석<select></select></label>
  <small id="moveNote">사용 중인 좌석을 선택하면 두 자리를 맞바꿉니다.</small>
- <h3>캐릭터</h3><div class="picker"></div></div></div>
+ <h3>캐릭터</h3><div class="picker"></div></div><div class="aiSettings" hidden></div></div></div>
  <div class="mgrFoot"><button id="resetTeam">기본값 복원</button><span role="status"></span><button id="discard">취소</button><button id="applyTeam" class="primary">변경 저장</button></div>`;
   document.body.append(dialog);
   const $ = <T extends HTMLElement = HTMLElement>(q: string) =>
@@ -39,6 +41,20 @@ export function initManager(
   const [name, role] = dialog.querySelectorAll("input"),
     seat = $<HTMLSelectElement>(".edit select"),
     notice = $("[role=status]");
+  const ai = connections($(".aiSettings"));
+  function tab(connected: boolean) {
+    $(".edit").hidden = connected;
+    $(".aiSettings").hidden = !connected;
+    $("#profileTab").setAttribute("aria-pressed", String(!connected));
+    $("#aiTab").setAttribute("aria-pressed", String(connected));
+    if (connected) ai.open();
+  }
+  $("#aiTab").onclick = () => tab(true);
+  $("#profileTab").onclick = () => tab(false);
+  dialog.onclose = () => {
+    ai.reset();
+    tab(false);
+  };
   let list: Member[] = [],
     id = 0;
   const members = (dept: number) =>
@@ -91,7 +107,7 @@ export function initManager(
       id = index;
       notice.textContent = "";
       render();
-      if (innerWidth < 700) $(".edit").scrollIntoView({ block: "nearest" });
+      if (innerWidth < 700) $(".settings").scrollIntoView({ block: "nearest" });
     };
     return btn;
   }
@@ -149,6 +165,7 @@ export function initManager(
   function render() {
     layout();
     const m = list[id];
+    ai.select(id, m);
     name.value = m.name;
     role.value = m.role;
     $("#portrait").replaceChildren(portrait(m.avatar, 82));
@@ -186,10 +203,12 @@ export function initManager(
   }
   name.oninput = () => {
     list[id].name = name.value;
+    ai.select(id, list[id]);
     layout();
   };
   role.oninput = () => {
     list[id].role = role.value;
+    ai.select(id, list[id]);
   };
   seat.onchange = () => {
     const [d, i] = seat.value.split(":").map(Number);
@@ -212,21 +231,27 @@ export function initManager(
   };
   $(".mgrHead button").onclick = $("#discard").onclick = () => dialog.close();
   $("#resetTeam").onclick = () => {
-    list = structuredClone(defaults);
+    list = defaults.map((m, i) => ({
+      ...m,
+      engine: list[i].engine,
+      model: list[i].model,
+    }));
     notice.textContent = "저장하면 기본 배치로 복원됩니다.";
     render();
   };
-  $("#applyTeam").onclick = () => {
+  $("#applyTeam").onclick = async () => {
     const names = new Set<string>();
     for (const [i, m] of list.entries()) {
       m.name = m.name.trim();
       m.role = m.role.trim();
-      const issue =
-        !m.name || !m.role
+      const issue = !validConnection(m)
+        ? "모델 ID 형식을 확인하세요."
+        : !m.name || !m.role
           ? "이름과 직무를 입력하세요."
           : names.has(m.name)
             ? "다른 이름을 입력하세요."
-            : team[i].busy && JSON.stringify(m) !== JSON.stringify(staff[i])
+            : team[i].busy &&
+                (ai.dirty(i) || JSON.stringify(m) !== JSON.stringify(staff[i]))
               ? "작업 완료 후 변경하세요."
               : reserved(i) && m.dept < 0
                 ? "예약 취소 후 미배치로 옮길 수 있습니다."
@@ -238,6 +263,20 @@ export function initManager(
         return;
       }
       names.add(m.name);
+    }
+    if (list.some((_, i) => ai.dirty(i))) {
+      dialog.inert = true;
+      dialog.oncancel = (e) => e.preventDefault();
+      try {
+        await ai.save();
+      } catch {
+        notice.textContent =
+          "soul.md 저장 실패 · 빈 내용이나 외부 변경을 확인하세요.";
+        return;
+      } finally {
+        dialog.inert = false;
+        dialog.oncancel = null;
+      }
     }
     const previous = structuredClone(staff);
     try {

@@ -367,3 +367,42 @@ aside:has(.chat:not([hidden])) .filters {
 .tag[data-state="2"] {
   background: #ffefbc;
 }
+
+#compose #coding {
+  font: 14px pixel;
+  padding: 9px 12px;
+  color: #32557a;
+  border: 1px solid #9daecb;
+  border-radius: 7px;
+  margin: 4px 0 10px;
+}
+#compose #coding[aria-pressed="true"] {
+  background: #234955;
+  color: #81f9d0;
+}
+#workspace pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 42vh;
+  overflow: auto;
+  text-align: left;
+  padding: 12px;
+  background: #141a30;
+  color: #ddedff;
+  border-radius: 8px;
+}
+#workspace details {
+  text-align: left;
+  padding: 10px;
+}
+#workspace summary {
+  cursor: pointer;
+}
+#workspace details small {
+  display: block;
+  margin: 10px 0;
+}
+#compose {
+  max-height: 92dvh;
+  overflow: auto;
+}

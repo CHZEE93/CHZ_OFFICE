@@ -5,6 +5,7 @@ export class Actor {
   get placed() {
     return this.id < 0 || staff[this.id].dept >= 0;
   }
+  pose: "rest" | "work" | "stand" = "stand";
   direction = "down";
   step = 0;
   path: Point[] = [];
@@ -114,18 +115,33 @@ export function sprite(c: C, a: Actor, t: number, avatar?: number) {
     c.fillRect(x, y, w, h);
   }
   for (const i of [-1, 1]) {
-    const lift = Math.max(0, i * step * 3);
+    const lift = a.pose === "stand" ? Math.max(0, i * step * 3) : 3;
     rect(i * 3 - 2.5, -12 - lift, 5, 10, "#343746");
     oval(i * 3, -2 - lift, 3, 2, "#362b30");
+  }
+  if (a.pose === "work") {
+    rect(-14, -58, 28, 2, "#6dffe9");
+    rect(-13, -54, 6 + (Math.floor(t * 9) % 16), 2, "#ffcd62");
   }
   c.translate(0, a.step ? -Math.abs(step) : Math.sin(t * 1.85 + a.id) * 0.25);
   rect(-6, -23, 12, 13, shirt);
   for (const i of [-1, 1]) {
     rect(i * 8 - 1.8, -22 + i * step, 3.6, 10, shirt);
-    oval(i * 8, -11 + i * step, 1.8, 2, fur);
+    oval(
+      i * (a.pose === "work" ? 11 : 8),
+      a.pose === "work" ? -21 + i * Math.sin(t * 14) * 2 : -11 + i * step,
+      2,
+      2,
+      fur,
+    );
   }
-  if (a.direction === "up") oval(0, -11, 2.5, 2.5, fur);
-  else {
+  if (a.direction === "up") {
+    oval(0, -11, 2.5, 2.5, fur);
+    if (a.pose === "work") {
+      rect(-11, -16, 22, 13, "#353952");
+      rect(-9, -14, 18, 8, "#6e83a8");
+    }
+  } else {
     c.fillStyle = "#fff7ed";
     c.beginPath();
     c.moveTo(-4, -22);
@@ -134,6 +150,10 @@ export function sprite(c: C, a: Actor, t: number, avatar?: number) {
     c.fill();
     if (tie) rect(-1, -21, 2, 7, kind === "dog" ? "#ba4739" : "#254459");
     else rect(3, -17, 2.5, 3.5, cream);
+  }
+  if (a.pose === "rest") {
+    rect(3, -16, 7, 7, cream);
+    rect(4, -16, 5, 2, "#734631");
   }
   c.translate(0, -28);
   c.scale(0.76, 0.8);

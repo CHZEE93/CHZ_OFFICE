@@ -1,3 +1,5 @@
+import { label } from "../agents/providers";
+import { staff } from "../staff";
 import { departments } from "../staff";
 import { Agent, states, team } from "../agents/team";
 import { activity, resources } from "../agents/records";
@@ -63,6 +65,7 @@ export function syncRoster() {
     const a = team[i];
     btn.querySelector("b")!.textContent = a.name;
     btn.querySelector("small")!.textContent = a.role;
+    btn.title = label(staff[i]);
     btn.ariaLabel = a.name + " 대화 열기";
     const c = btn.querySelector("canvas")!.getContext("2d")!;
     c.resetTransform();
@@ -187,7 +190,13 @@ export function refresh() {
   const key = a.state + "-" + a.messages.length;
   if (key === last) return;
   last = key;
-  el("strong").textContent = a.name + " · " + a.role + " / " + states[a.state];
+  el("strong").textContent =
+    a.name +
+    " · " +
+    a.role +
+    " / " +
+    states[a.state] +
+    (staff[a.id].engine === "auto" ? "" : " · " + label(staff[a.id]));
   messages.replaceChildren();
   for (const m of a.messages) {
     const p = document.createElement("p");

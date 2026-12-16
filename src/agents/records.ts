@@ -1,5 +1,11 @@
 import { defaults, staff } from "../staff";
 export type RecordItem = {
+  code?: {
+    file: string;
+    revision: string;
+    typed: boolean;
+    test?: { ok: boolean; output: string };
+  };
   agent: number;
   author?: string;
   title: string;

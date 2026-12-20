@@ -3,17 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>픽셀 오피스</title>
+    <title>CHZ 오피스</title>
   </head>
   <body>
     <header>
       <div class="brand box">
-        <canvas id="logo" width="20" height="20"></canvas>픽셀 오피스<span
+        <canvas id="logo" width="20" height="20"></canvas>CHZ 오피스<span
           ><i></i>온라인</span
         >
       </div>
       <div id="views">
         <button id="office" aria-pressed="true">오피스</button
+        ><button id="talk">대화</button
         ><button id="review">대표실 <span>0</span></button
         ><button id="stats">대시보드</button>
       </div>
@@ -58,7 +59,7 @@
     <aside class="box"></aside>
     <dialog class="box">
       <button aria-label="닫기">×</button>
-      <h2>오피스 이용 안내</h2>
+      <h2>CHZ 오피스 이용 안내</h2>
       <p>
         WASD 또는 방향키로 움직여요. 바닥을 클릭하거나 터치해도 이동할 수
         있어요.
@@ -78,6 +79,11 @@
       <p>
         하단에서 2D와 3D를 전환하세요. 3D에서 ↶ ↷로 시점을 돌리고 ＋ −로
         확대·축소해요. 확대하면 카메라가 나를 따라갑니다.
+      </p>
+      <p>
+        대화 탭의 전체 대화에서 모든 팀원의 메시지를 시간순으로 볼 수 있어요.
+        이름을 누르면 해당 대화로 이동합니다. Enter로 전송하고 Shift+Enter로
+        줄을 바꿉니다. 대화 내역은 이 탭에서 새로고침해도 유지됩니다.
       </p>
       <p>Esc로 창 닫기 · API 키가 없으면 모의 응답</p>
     </dialog>

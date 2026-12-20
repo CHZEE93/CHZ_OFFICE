@@ -2,7 +2,8 @@ import { restSeat } from "../world/lounge";
 import { label } from "./providers";
 import { staff, seats, departments } from "../staff";
 import { Actor } from "../world/actors";
-import { reply, type Message } from "./client";
+import { reply } from "./client";
+import { restoreThread, storeThread, type Entry } from "./history";
 export const states = ["휴식 중", "이동 중", "작업 중", "응답 완료", "복귀 중"];
 import { records, resources, log, save, type RecordItem } from "./records";
 export class Agent extends Actor {
@@ -25,7 +26,7 @@ export class Agent extends Actor {
   progress = "";
   resetTimer?: number;
   contextStart = 0;
-  messages: Message[] = [];
+  messages: Entry[] = [];
 
   constructor(
     id: number,
@@ -39,7 +40,27 @@ export class Agent extends Actor {
   ) {
     super(x, y, id);
     this.rest();
-    this.messages.push({ role: "assistant", content: intro });
+    const saved = restoreThread(id);
+    this.messages.push({ role: "assistant", content: intro }, ...saved.items);
+    this.contextStart = saved.start;
+  }
+  append(entry: Entry) {
+    const job = this.assignment;
+    this.messages.push({
+      ...entry,
+      at: Date.now(),
+      author: entry.role === "user" ? "나" : this.name,
+      kind: job?.verify
+        ? "테스트"
+        : job?.original
+          ? "수정 요청"
+          : job?.file
+            ? "코드"
+            : job
+              ? "업무"
+              : undefined,
+    });
+    storeThread(this.id, this.messages, this.contextStart);
   }
   rest() {
     Object.assign(this, restSeat(this.id));
@@ -72,7 +93,7 @@ export class Agent extends Actor {
     if (!this.placed || this.busy || !content.trim()) return;
     this.assignment = assignment;
     clearTimeout(this.resetTimer);
-    this.messages.push({ role: "user", content });
+    this.append({ role: "user", content });
     const [x, y] = this.goal;
     this.leave();
     this.go(x, y + 20);
@@ -116,8 +137,9 @@ export class Agent extends Actor {
         check.code.test = { ok: false, output: "서버 연결 오류" };
       }
       const result = check.code.test!;
-      this.messages.push({
+      this.append({
         role: "assistant",
+        source: "Playwright",
         content:
           (result.ok ? "테스트 통과" : "테스트 실패") + "\n" + result.output,
       });
@@ -175,8 +197,9 @@ export class Agent extends Actor {
       ),
       new Promise((resolve) => setTimeout(resolve, 1900)),
     ]);
-    this.messages.push({
+    this.append({
       role: "assistant",
+      source: answer.source,
       content:
         this.assignment?.file && !("error" in answer)
           ? "코드 변경을 대표실에 제출했습니다."
@@ -245,7 +268,10 @@ export function syncTeam(previous: typeof staff) {
   for (const a of team) {
     const { name, role, dept, seat } = staff[a.id],
       old = previous[a.id];
-    if (old.engine !== staff[a.id].engine) a.contextStart = a.messages.length;
+    if (old.engine !== staff[a.id].engine) {
+      a.contextStart = a.messages.length;
+      storeThread(a.id, a.messages, a.contextStart);
+    }
     a.name = name;
     a.role = role;
     a.zone = name + "의 책상";

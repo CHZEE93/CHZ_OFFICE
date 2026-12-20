@@ -1,3 +1,4 @@
+import { initTalk } from "./talk";
 import { label } from "../agents/providers";
 import { staff } from "../staff";
 import { initManager } from "./manager";
@@ -16,6 +17,7 @@ const scheduled: {
   attachment?: string;
 }[] = [];
 let view = "office";
+let talk: ReturnType<typeof initTalk>;
 export const inOffice = () => view === "office";
 function node(parent: HTMLElement, tag: string, text: string, cls = "") {
   const el = document.createElement(tag);
@@ -34,13 +36,23 @@ function action(
   btn.onclick = click;
 }
 function change(next: string) {
+  const previous = view;
   view = next;
+  const chatting = view === "talk";
+  document.body.classList.toggle("talking", chatting);
+  if (chatting) {
+    const active = panel.active;
+    if (active) panel.close();
+    talk.open(active);
+  } else talk.close();
   document
     .querySelectorAll("#views button")
     .forEach((b) => b.setAttribute("aria-pressed", String(b.id === view)));
-  workspace.hidden = inOffice();
+  workspace.hidden = inOffice() || chatting;
   $("main").hidden = $("footer").hidden = !inOffice();
   $("aside").classList.remove("visible");
+  if (previous === "talk" && inOffice() && talk.current?.placed)
+    panel.open(talk.current);
   workspace.scrollTop = 0;
   render();
 }
@@ -94,7 +106,7 @@ function compose(original?: RecordItem, prior?: RecordItem) {
   }
   select.value = String(
     (original && team[original.agent].placed ? original.agent : undefined) ??
-      panel.active?.id ??
+      (view === "talk" ? talk.current?.id : panel.active?.id) ??
       team.find(
         (a) =>
           a.department ===
@@ -215,7 +227,7 @@ function compose(original?: RecordItem, prior?: RecordItem) {
         return;
       }
       for (const id of ids) submit(id, title, original, attachment, file);
-      if (!original) change("office");
+      if (!original && view !== "talk") change("office");
     }
     dialog.close();
   };
@@ -226,7 +238,7 @@ function render() {
   const waiting = records.filter((r) => r.status === "승인 대기");
   $("#review span").textContent = String(waiting.length);
   $("#pending").textContent = "승인 대기 " + waiting.length + "건  ›";
-  if (inOffice()) return;
+  if (inOffice() || view === "talk") return;
   workspace.replaceChildren();
   if (view === "review") {
     node(workspace, "h2", "대표실");
@@ -436,6 +448,10 @@ function card(r: RecordItem) {
     });
 }
 export function initDesk(stop: () => void) {
+  talk = initTalk(
+    () => compose(),
+    () => change("office"),
+  );
   for (const b of document.querySelectorAll<HTMLButtonElement>("#views button"))
     b.onclick = () => {
       stop();

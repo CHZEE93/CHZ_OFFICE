@@ -7,7 +7,7 @@ import { Actor, sprite } from "../world/actors";
 const panel = document.querySelector("aside")!;
 panel.innerHTML = `<div class="top"><h2>오피스 팀 <small></small></h2><button id="manage">팀원 관리</button><button id="hide" aria-label="패널 닫기">×</button></div>
 <div class="filters"></div><div class="roster"></div><p id="emptyTeam" hidden>배치된 팀원이 없습니다.</p>
-<div class="chat" hidden><div class="top"><strong></strong><button aria-label="대화 닫기">×</button></div>
+<div class="chat" hidden><div class="top"><strong></strong><button id="expandChat" aria-label="대화 모드로 열기" title="대화 모드로 열기">⤢</button><button aria-label="대화 닫기">×</button></div>
 <div class="messages" aria-live="polite"></div>
 <form><input maxlength="800" aria-label="메시지" placeholder="메시지를 입력하세요" autocomplete="off"><button>전송</button></form></div>
 <nav><button aria-pressed="true">작업 로그</button><button aria-pressed="false">자료 <span>0</span></button></nav>
@@ -102,7 +102,7 @@ file.onchange = async () => {
   }
 };
 export let active: Agent | undefined;
-const drafts = new Map<Agent, string>();
+export const drafts = new Map<Agent, string>();
 let last = "",
   lastStates = "",
   lastEvent: unknown,
@@ -119,29 +119,35 @@ export function open(a: Agent) {
   active = a;
   last = "";
   chat.hidden = false;
-  input.value = drafts.get(a) || "";
+  input.value = drafts.get(a)?.replaceAll("\n", " ") || "";
   refresh();
 }
-export function close() {
+input.oninput = () => {
   if (active) drafts.set(active, input.value);
-  else panel.classList.remove("visible");
+};
+export function close() {
+  if (!active) panel.classList.remove("visible");
   active = undefined;
   chat.hidden = true;
   input.blur();
 }
-el(".chat button").onclick = close;
+el('[aria-label="대화 닫기"]').onclick = close;
+el("#expandChat").onclick = () =>
+  document.querySelector<HTMLButtonElement>("#talk")!.click();
 form.onsubmit = (e) => {
   e.preventDefault();
   if (!active || active.busy || !input.value.trim()) return;
-  active.send(input.value.trim());
+  active.send((drafts.get(active) ?? input.value).trim());
+  drafts.delete(active);
   input.value = "";
   input.blur();
   refresh();
 };
 export function refresh() {
-  const s = team.map((a) => a.state).join("");
+  const s = team.map((a) => a.state + "-" + a.messages.length).join(",");
   if (lastStates !== s) {
     lastStates = s;
+    window.dispatchEvent(new Event("thread-update"));
     roster.forEach((btn, i) => {
       const state = team[i].state;
       btn.dataset.state = String(state);

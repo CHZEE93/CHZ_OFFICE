@@ -1,4 +1,11 @@
-import { enabled, sessions, stopLive, toggleLive } from "../agents/live";
+import { openMonitor } from "./monitor";
+import {
+  liveName,
+  enabled,
+  sessions,
+  stopLive,
+  toggleLive,
+} from "../agents/live";
 import type { Agent } from "../agents/team";
 
 export function liveBar(
@@ -6,8 +13,19 @@ export function liveBar(
   input: HTMLInputElement | HTMLTextAreaElement,
 ) {
   root.innerHTML =
-    '<div><button class="liveToggle">Codex 실시간</button><button class="liveEdit" aria-pressed="false">워크트리 수정</button><button class="liveSample">예시 입력</button><button class="liveStop">작업 중단</button></div><small></small>';
-  const [toggle, edit, sample, stop] = root.querySelectorAll("button");
+    '<div><button class="liveToggle">Codex 실시간</button><button class="liveEdit" aria-pressed="false">워크트리 수정</button><button class="liveSample">예시 입력</button><button class="liveStop">작업 중단</button><button class="liveWatch">터미널</button><button class="confirmEdit">수정 전 확인</button></div><small></small>';
+  const [toggle, edit, sample, stop, watch, confirm] =
+    root.querySelectorAll("button");
+  watch.onclick = () => {
+    if (agent) openMonitor(agent.id);
+  };
+  confirm.onclick = () => {
+    if (agent) {
+      const live = sessions[agent.id];
+      live.confirm = !live.confirm;
+      window.dispatchEvent(new Event("live-update"));
+    }
+  };
   edit.onclick = () => {
     if (!agent || agent.busy) return;
     const live = sessions[agent.id];
@@ -29,6 +47,15 @@ export function liveBar(
     if (agent) stopLive(agent.id);
   };
   let agent: Agent | null | undefined;
+  const recover = document.createElement("button");
+  recover.textContent = "중단된 요청 불러오기";
+  root.querySelector("div")!.append(recover);
+  recover.onclick = () => {
+    if (!agent || agent.busy || input.value) return;
+    input.value = sessions[agent.id].link?.interrupted ?? "";
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+  };
   function render(a: Agent | null | undefined) {
     agent = a;
     root.hidden = !a?.placed;
@@ -36,7 +63,14 @@ export function liveBar(
     const on = enabled(a.id),
       live = sessions[a.id];
     toggle.setAttribute("aria-pressed", String(on));
-    toggle.textContent = on ? "● Codex 실시간 켜짐" : "○ Codex 실시간 켜기";
+    const engine = liveName(a.id);
+    recover.hidden = !on || a.busy || !!input.value || !live.link?.interrupted;
+    toggle.textContent =
+      (on ? "● " : "○ ") + engine + (on ? " 실시간 켜짐" : " 실시간 켜기");
+    watch.textContent = live.pending ? "수정 승인 대기" : "터미널";
+    confirm.hidden = !on || !live.develop || a.busy;
+    confirm.setAttribute("aria-pressed", String(live.confirm));
+    confirm.textContent = (live.confirm ? "✓ " : "") + "수정 전 확인";
     toggle.disabled = a.busy;
     edit.hidden = !on || a.busy;
     edit.setAttribute("aria-pressed", String(live.develop));
@@ -51,7 +85,8 @@ export function liveBar(
         : on
           ? [
               live.model,
-              live.detail || "개인 대화 · 소스 읽기 전용 · Codex 사용량 발생",
+              live.detail ||
+                "개인 대화 · 소스 읽기 전용 · " + engine + " 사용량 발생",
             ]
               .filter(Boolean)
               .join(" · ")

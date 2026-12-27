@@ -235,6 +235,7 @@ export function initManager(
       ...m,
       engine: list[i].engine,
       model: list[i].model,
+      effort: list[i].effort,
     }));
     notice.textContent = "저장하면 기본 배치로 복원됩니다.";
     render();

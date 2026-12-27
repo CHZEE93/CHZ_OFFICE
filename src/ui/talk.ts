@@ -4,7 +4,7 @@ import "./talk.css";
 import { team, type Agent } from "../agents/team";
 import { label } from "../agents/providers";
 import { liveBar } from "./liveBar";
-import { enabled } from "../agents/live";
+import { enabled, liveName, sessions } from "../agents/live";
 import { staff } from "../staff";
 import { drafts } from "./panel";
 import type { Entry } from "../agents/history";
@@ -56,7 +56,7 @@ export function initTalk(task: () => void, office: () => void, bots = false) {
  <input type="search" placeholder="팀원 또는 메시지 검색" aria-label="팀원 또는 메시지 검색">
  <button class="allThreads" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14v10H8l-5 4z"/><path d="M10 17h6l5 4V9h-2"/></svg>전체 대화<span></span></button>
  <div class="threads"></div>
- <small class="retention">이 탭에 대화 내역 저장</small>
+ <small class="retention">이 브라우저에 대화 저장</small>
  </div>
  <div class="reader">
  <div class="readerHead"><button class="backList" aria-label="대화 목록">‹</button><div class="identityChat"></div><button class="exportChat" title="대화 내역 저장 (.txt)" aria-label="대화 내역 저장">↓ TXT</button><button class="assign">＋ 새 업무</button></div>
@@ -90,7 +90,7 @@ export function initTalk(task: () => void, office: () => void, bots = false) {
       search.value = "";
       select(null);
     });
-    $(".retention").textContent = "이 탭의 협업 대화만 표시";
+    $(".retention").textContent = "저장된 협업 대화만 표시";
     feed.after(blank);
     node(blank, "div", "cast");
     node(blank, "h2", "", "팀원들과 대화를 시작해 보세요");
@@ -392,12 +392,12 @@ export function initTalk(task: () => void, office: () => void, bots = false) {
         "",
         a.department +
           "  /  " +
-          (enabled(a.id) ? "Codex 실시간" : label(staff[a.id])) +
+          (enabled(a.id) ? liveName(a.id) + " 실시간" : label(staff[a.id])) +
           "  /  " +
           (a.placed ? a.status : "미배치"),
       );
       $(".progress").textContent =
-        enabled(a.id) && a.status === "Codex 작업 중"
+        enabled(a.id) && sessions[a.id].running
           ? ""
           : !a.placed
             ? "미배치 팀원의 이전 대화입니다."

@@ -1,16 +1,21 @@
+import { storage, readSaved, writeSaved } from "../storage";
+import { track } from "../agents/live";
+import { openMonitor } from "./monitor";
 import { team } from "../agents/team";
 import { staff } from "../staff";
 import { storeThread } from "../agents/history";
-import { log, records, resources, save } from "../agents/records";
+import { measure, log, records, resources, save } from "../agents/records";
 import type { Mission } from "../agents/mission";
 import "./delegation.css";
 
 const key = "chz-delegation";
 function publish(job: Mission, token: string) {
+  for (const m of job.measurements ?? []) measure(m);
   const room = "delegate," + token;
   const audience = job.events[0].author + " 팀장";
-  const source = "Codex · 팀 위임";
+
   for (const e of job.events) {
+    const source = (e.engine || "Codex") + " · 팀 위임";
     const a = team[e.id];
     if (a.messages.some((m) => m.room === room && m.at === e.at)) continue;
     const user = e.kind === "지시";
@@ -59,7 +64,11 @@ export function initDelegation(
   bar.hidden = true;
   root.querySelector(".readerHead")!.after(bar);
   const stop = bar.querySelector("button")!;
-  let token = sessionStorage.getItem(key) || "",
+  const watch = document.createElement("button");
+  watch.textContent = "실시간 로그";
+  watch.onclick = () => openMonitor();
+  stop.before(watch);
+  let token = storage.getItem(key) || "",
     stopping = false;
   function status(text: string) {
     bar.hidden = false;
@@ -75,7 +84,8 @@ export function initDelegation(
       if (a.delegation) a.delegate("");
     }
     token = "";
-    sessionStorage.removeItem(key);
+    storage.removeItem(key);
+    storage.removeItem("mission-progress");
     stopping = false;
   }
   stop.onclick = () => {
@@ -83,6 +93,7 @@ export function initDelegation(
     status("중단 요청 중…");
   };
   async function follow(payload?: object) {
+    let received = 0;
     let action = payload ? "start" : "status";
     status(payload ? "팀장에게 전달 중…" : "진행 중인 위임 확인 중…");
     while (token) {
@@ -100,12 +111,36 @@ export function initDelegation(
         });
         const job: Mission & { error?: string } = await response.json();
         if (!response.ok) {
+          const last = readSaved<Mission | undefined>(
+            "mission-progress",
+            undefined,
+          );
+          if (last && last.busy) {
+            const entry = last.events[0];
+            last.events.push({
+              ...entry,
+              at: Math.max(Date.now(), last.events.at(-1)!.at + 1),
+              kind: "연결 끊김",
+              content:
+                "위임 중단 · 마지막 단계 " +
+                last.stage +
+                " · 자동 재실행하지 않습니다. 작업 내역을 확인하고 다시 위임하세요.",
+            });
+            publish(last, token);
+          }
           release();
           status(job.error || "위임 요청을 처리하지 못했습니다.");
           return;
         }
         action = "status";
+        if (job.busy) writeSaved("mission-progress", job);
         publish(job, token);
+        const events = job.activity ?? [];
+        for (const e of events.slice(received)) {
+          track(e.id, e.detail, e.at, "위임");
+          log(team[e.id].name, e.detail, e.at);
+        }
+        received = events.length;
         const ids = [job.leader, ...job.tasks.map((t) => t.id)];
         if (!job.busy) release();
         else
@@ -139,7 +174,7 @@ export function initDelegation(
  <small class="candidates"></small>
  <label>업무 지시<textarea required maxlength="800" rows="5" autofocus placeholder="목표와 원하는 결과물을 알려주세요"></textarea></label>
  <label><input type="checkbox"> 담당자의 전용 워크트리에서 코드 수정 허용</label>
- <p>모든 참여자가 로그인된 Codex를 사용합니다. Codex 미지정 시 기본 모델을 사용하며 최대 8턴이 소요됩니다. 자동 병합은 하지 않습니다.</p>
+ <p>Claude Code 팀원은 Claude를, 그 외 팀원은 Codex를 사용합니다. 최대 8턴이 소요됩니다. 자동 병합은 하지 않습니다.</p>
  <div class="actions"><button type="button">취소</button><button class="primary">위임 시작</button></div></form>`;
     document.body.append(dialog);
     const form = dialog.querySelector("form")!;
@@ -196,7 +231,22 @@ export function initDelegation(
         return;
       const leader = Number(lead.value);
       token = crypto.randomUUID();
-      sessionStorage.setItem(key, token);
+      storage.setItem(key, token);
+      writeSaved("mission-progress", {
+        leader,
+        text: text.value.trim(),
+        busy: true,
+        stage: "요청 전달",
+        events: [
+          {
+            id: leader,
+            author: team[leader].name,
+            kind: "지시",
+            content: text.value.trim(),
+            at: Date.now(),
+          },
+        ],
+      });
       localStorage.setItem(key + "-leader", lead.value);
       for (const a of pool) a.candidate = true;
       team[leader].delegate("업무 분담");

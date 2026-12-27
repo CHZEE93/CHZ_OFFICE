@@ -33,6 +33,7 @@ export async function reply(
       return {
         content: String(data.answer),
         code: data.code,
+        usage: data.usage as import("./usage").Usage | undefined,
         source: String(data.source || "OpenAI"),
         tokens: typeof data.tokens === "number" ? data.tokens : null,
       };

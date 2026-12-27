@@ -1,3 +1,4 @@
+import { storage } from "../storage";
 import type { Message } from "./client";
 import { records, log } from "./records";
 import { staff } from "../staff";
@@ -16,7 +17,7 @@ const key = (id: number) => "office-thread-v1-" + id;
 
 export function restoreThread(id: number) {
   try {
-    const stored = JSON.parse(sessionStorage.getItem(key(id)) || "null");
+    const stored = JSON.parse(storage.getItem(key(id)) || "null");
     if (
       Array.isArray(stored?.items) &&
       stored.items.every(
@@ -53,7 +54,7 @@ export function restoreThread(id: number) {
 }
 export function storeThread(id: number, messages: Entry[], start: number) {
   try {
-    sessionStorage.setItem(
+    storage.setItem(
       key(id),
       JSON.stringify({
         items: messages.slice(1),

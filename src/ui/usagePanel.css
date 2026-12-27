@@ -1,0 +1,54 @@
+.usagePanel {
+  font: 14px/1.65 system-ui;
+  color: #334061;
+}
+.usageHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.usageHead select {
+  font: inherit;
+  border-radius: 9px;
+  padding: 6px 10px;
+  background: white;
+  color: inherit;
+  border: 1px solid #dce2f3;
+}
+.usagePanel > strong {
+  font-size: 20px;
+  color: #604fbe;
+}
+.usagePanel small,
+.quota span {
+  display: block;
+  font: 13px/1.65 system-ui;
+}
+.usageMember,
+.quota {
+  background: white;
+  border: 1px solid #e2e8f5;
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin: 10px 0;
+}
+.usagePanel .meter {
+  height: 6px;
+  margin: 8px 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #eef1fb;
+}
+.modelUsage {
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.quota {
+  background: #f1f2ff;
+}
+#workspace .usagePanel .warn {
+  color: #ac4028;
+  font-weight: bold;
+}

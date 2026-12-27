@@ -7,10 +7,13 @@ export const engines = {
   mock: "모의 응답",
 };
 export type Engine = keyof typeof engines;
-export type Connection = { engine: Engine; model: string };
+export const efforts = ["low", "medium", "high", "xhigh"] as const;
+export type Effort = (typeof efforts)[number];
+export type Connection = { effort?: Effort; engine: Engine; model: string };
 export function validConnection(c: Connection) {
   return (
     !!c &&
+    (c.effort === undefined || efforts.includes(c.effort)) &&
     Object.hasOwn(engines, c.engine) &&
     typeof c.engine === "string" &&
     typeof c.model === "string" &&
@@ -28,3 +31,9 @@ export type Status =
   | "확인 불가"
   | "키 설정됨"
   | "키 없음";
+export function liveEngine(member: Connection) {
+  return member.engine === "claude" ? "claude" : "codex";
+}
+export function liveModel(member: Connection) {
+  return member.engine === liveEngine(member) ? member.model : "";
+}

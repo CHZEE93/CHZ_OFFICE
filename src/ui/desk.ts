@@ -1,3 +1,5 @@
+import { readSaved, writeSaved } from "../storage";
+import { usagePanel } from "./usagePanel";
 import { initTalk } from "./talk";
 import { label } from "../agents/providers";
 import { staff } from "../staff";
@@ -11,12 +13,16 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) =>
   document.querySelector<T>(q)!;
 const workspace = $("#workspace"),
   dialog = $<HTMLDialogElement>("#compose");
-const scheduled: {
+type Scheduled = {
+  paused?: boolean;
   agent: number;
   title: string;
   due: number;
   attachment?: string;
-}[] = [];
+};
+const scheduled = readSaved<Scheduled[]>("schedule", []);
+const saveQueue = () => writeSaved("schedule", scheduled);
+for (const s of scheduled) if (s.due <= Date.now()) s.paused = true;
 let view = "office";
 let talk: ReturnType<typeof initTalk>;
 let bots: ReturnType<typeof initTalk>;
@@ -93,7 +99,7 @@ function compose(original?: RecordItem, prior?: RecordItem) {
  ${original ? "" : '<details id="parallel"><summary>함께 배정할 팀원 선택</summary><small>각자 같은 요청을 받아 별도 결과를 제출합니다. 선택 인원별로 사용량이 발생할 수 있습니다.</small><div></div></details>'}
  ${original ? "" : '<button type="button" id="coding" aria-pressed="false">〈 / 〉 코드 수정 · 워크트리</button><div id="codeForm" hidden><small>전용 브랜치의 선택 파일 전체를 지정한 AI에 전송합니다. 수정 후 타입 검사까지 실행합니다. 자동·모의 서비스는 팀원 관리에서 변경하세요.</small><div id="files"></div></div>'}
  <label>${original ? "수정할 내용" : "업무 내용"}<textarea required maxlength="800" placeholder="원하는 결과물과 조건을 입력하세요"></textarea></label>
- ${original ? "" : '<label>예약 시각 (선택)<input type="datetime-local"></label><small>비우면 바로 실행합니다. 예약은 이 탭을 유지하는 동안만 유효하며 새로고침하면 취소됩니다.</small>'}
+ ${original ? "" : '<label>예약 시각 (선택)<input type="datetime-local"></label><small>비우면 바로 실행합니다. 예약 시각에 오피스가 닫혀 있으면 다음 실행 시 대표실에서 확인합니다.</small>'}
  <p role="alert"></p><button class="primary">${original ? "수정 보내기" : "업무 배정"}</button></form>`;
   const select = $<HTMLSelectElement>("#compose select"),
     text = $<HTMLTextAreaElement>("#compose textarea");
@@ -237,6 +243,7 @@ function compose(original?: RecordItem, prior?: RecordItem) {
       }
       for (const agent of ids) {
         scheduled.push({ agent, title, due, attachment });
+        saveQueue();
         log(team[agent].name, "예약 등록 · " + title);
       }
       change("review");
@@ -276,8 +283,14 @@ function render() {
           new Date(s.due).toLocaleString("ko-KR"),
       );
       node(row, "h3", s.title);
+      if (s.paused)
+        action(row, "지난 예약 실행", () => {
+          s.paused = false;
+          saveQueue();
+        });
       action(row, "예약 취소", () => {
         scheduled.splice(scheduled.indexOf(s), 1);
+        saveQueue();
         log(team[s.agent].name, "예약 취소 · " + s.title);
         render();
       });
@@ -289,7 +302,9 @@ function render() {
       node(row, "small", a.name + " · 실행 실패");
       node(row, "h3", failure.job.title);
       node(row, "p", failure.reason);
-      if (
+      if (failure.job.verify) {
+        node(row, "p", "아래 결과물에서 테스트를 다시 실행할 수 있습니다.");
+      } else if (
         a.placed &&
         !a.busy &&
         (!failure.job.original || failure.job.original.status === "승인 대기")
@@ -304,7 +319,7 @@ function render() {
           ),
         );
       action(row, "닫기", () => {
-        a.failure = undefined;
+        a.clearFailure();
         render();
       });
     }
@@ -345,7 +360,8 @@ function render() {
     node(
       workspace,
       "p",
-      new Date().toLocaleDateString("ko-KR") + " · 이 탭에서 완료된 응답 기준",
+      new Date().toLocaleDateString("ko-KR") +
+        " · 이 브라우저에서 완료된 응답 기준",
     );
     const grid = node(workspace, "div", "", "metrics");
     for (const [label, n] of [
@@ -358,33 +374,7 @@ function render() {
       node(tile, "small", String(label));
       node(tile, "b", n + "건");
     }
-    node(workspace, "h3", "팀원별 응답 및 사용량");
-    for (const a of team) {
-      const rows = items.filter((r) => r.agent === a.id);
-      const row = node(workspace, "article", "");
-      node(row, "b", a.department + " / " + a.name + " · " + a.role);
-      const meter = node(row, "div", "", "meter");
-      node(meter, "div", "").style.width =
-        (rows.length / Math.max(items.length, 1)) * 100 + "%";
-      const measured = rows.filter((r) => r.tokens !== null);
-      node(
-        row,
-        "small",
-        rows.length +
-          "건  ·  모의 응답 " +
-          rows.filter((r) => r.source.includes("모의 응답")).length +
-          "건  ·  " +
-          (measured.length
-            ? measured.reduce((n, r) => n + r.tokens!, 0).toLocaleString() +
-              " 토큰"
-            : "토큰 기록 없음"),
-      );
-    }
-    node(
-      workspace,
-      "p",
-      "막대는 전체 응답 중 팀원별 비중입니다. 토큰 수는 연결 서비스가 반환한 사용량만 합산합니다.",
-    );
+    usagePanel(workspace, render);
   }
 }
 function card(r: RecordItem) {
@@ -509,8 +499,9 @@ export function initDesk(stop: () => void) {
       render();
     }
     for (const s of [...scheduled])
-      if (s.due <= Date.now() && !team[s.agent].busy) {
+      if (!s.paused && s.due <= Date.now() && !team[s.agent].busy) {
         scheduled.splice(scheduled.indexOf(s), 1);
+        saveQueue();
         submit(s.agent, s.title, undefined, s.attachment);
       }
   }, 1000);

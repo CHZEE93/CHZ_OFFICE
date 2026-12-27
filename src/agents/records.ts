@@ -1,3 +1,5 @@
+import { storage, readSaved, writeSaved } from "../storage";
+import type { Usage, Measurement } from "./usage";
 import { defaults, staff } from "../staff";
 export type RecordItem = {
   code?: {
@@ -14,18 +16,32 @@ export type RecordItem = {
   source: string;
   at: number;
   tokens: number | null;
+  usage?: Usage;
   status: "대화" | "승인 대기" | "승인 완료" | "반려" | "수정 요청";
   feedback?: string;
 };
 const key = "office-results-v1";
 function restore(): RecordItem[] {
   try {
-    return JSON.parse(sessionStorage.getItem(key) || "[]");
+    return JSON.parse(storage.getItem(key) || "[]");
   } catch {
     return [];
   }
 }
 export const records = restore();
+export const measurements = readSaved<Measurement[]>("ai-usage", []);
+export function measure(row: Measurement) {
+  if (!Number.isSafeInteger(row.usage.total) || row.usage.total < 0) return;
+  const index = measurements.findIndex((entry) => entry.key === row.key);
+  if (index < 0) measurements.push(row);
+  else if (
+    JSON.stringify(measurements[index].usage) === JSON.stringify(row.usage)
+  )
+    return;
+  else measurements[index] = { ...row, at: measurements[index].at };
+  writeSaved("ai-usage", measurements);
+  window.dispatchEvent(new Event("office-update"));
+}
 for (const item of records) item.author ??= defaults[item.agent]?.name;
 export const resources = records.map(
   ({ title, body, agent, source, author }) => ({
@@ -45,7 +61,7 @@ export function log(name: string, detail: string, at = Date.now()) {
 }
 export function save() {
   try {
-    sessionStorage.setItem(key, JSON.stringify(records));
+    storage.setItem(key, JSON.stringify(records));
   } catch {
     log(
       "오피스",

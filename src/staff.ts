@@ -1,4 +1,4 @@
-import { validConnection, type Engine } from "./agents/providers";
+import { validConnection, type Effort, type Engine } from "./agents/providers";
 export const departments = ["리서치팀", "기획팀", "개발팀"];
 // Keep existing IDs stable for stored results. Seats 0, 1, 2 are front, rear left, rear right.
 const initial = [
@@ -18,7 +18,7 @@ export const defaults = initial.map((member, avatar) => ({
   engine: "auto" as Engine,
   model: "",
 }));
-export type Member = (typeof defaults)[number];
+export type Member = (typeof defaults)[number] & { effort?: Effort };
 const key = "chz-staff-v1";
 export function validStaff(list: Member[]) {
   const seen = new Set<string>();

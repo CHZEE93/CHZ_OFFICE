@@ -1,3 +1,4 @@
+import { openMonitor } from "./monitor";
 import { label } from "../agents/providers";
 import { liveBar } from "./liveBar";
 import { enabled, sessions } from "../agents/live";
@@ -13,10 +14,10 @@ panel.innerHTML = `<div class="top"><h2>오피스 팀 <small></small></h2><butto
 <div class="chat" hidden><div class="top"><strong></strong><button id="expandChat" aria-label="대화 모드로 열기" title="대화 모드로 열기">⤢</button><button aria-label="대화 닫기">×</button></div>
 <div class="messages" aria-live="polite"></div><div class="liveBar" hidden></div>
 <form><input maxlength="800" aria-label="메시지" placeholder="메시지를 입력하세요" autocomplete="off"><button>전송</button></form></div>
-<button id="liveOpen"></button>
+<button id="liveOpen"></button><button id="monitorOpen">실시간 작업 기록 ↗</button>
 <nav><button aria-pressed="true">작업 로그</button><button aria-pressed="false">자료 <span>0</span></button></nav>
 <div class="logs"></div>
-<div class="library" hidden><label>＋ 파일 열기 (.txt, .md)<input type="file" accept=".txt,.md"></label><p id="hint">답변은 이 탭에 보관돼요. 직접 연 파일은 새로고침하면 사라져요.</p><div id="docs"></div></div>`;
+<div class="library" hidden><label>＋ 파일 열기 (.txt, .md)<input type="file" accept=".txt,.md"></label><p id="hint">답변은 이 브라우저에 보관돼요. 직접 연 파일은 새로고침하면 사라져요.</p><div id="docs"></div></div>`;
 const el = <T extends HTMLElement = HTMLElement>(q: string) =>
   panel.querySelector<T>(q)!;
 const chat = el(".chat"),
@@ -27,6 +28,7 @@ const chat = el(".chat"),
   library = el(".library");
 const tabs = panel.querySelectorAll("nav button");
 const renderLive = liveBar(el(".liveBar"), input);
+el("#monitorOpen").onclick = () => openMonitor(active?.id);
 el("#liveOpen").onclick = initLiveGroup(open);
 tabs.forEach((tab, i) =>
   tab.addEventListener("click", () => {
@@ -160,7 +162,8 @@ export function refresh() {
     el("#liveOpen").hidden = !team.some((a) => a.placed) || !!active;
     const count = sessions.filter((s) => s.running).length;
     el("#liveOpen").textContent =
-      "✦ Codex 동시 작업" + (count ? " · " + count + "명 진행 중" : "  ↗");
+      "✦ AI 동시 작업" + (count ? " · " + count + "명 진행 중" : "  ↗");
+    el("#monitorOpen").hidden = !!active;
     renderLive(active);
     window.dispatchEvent(new Event("thread-update"));
     roster.forEach((btn, i) => {

@@ -1,3 +1,4 @@
+import { claudeUsage } from "./usage";
 import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir, homedir } from "node:os";
@@ -145,6 +146,7 @@ export async function invoke(
   const args = {
     codex: [
       "exec",
+      "--json",
       "--ignore-user-config",
       "--ephemeral",
       "--skip-git-repo-check",
@@ -181,11 +183,36 @@ export async function invoke(
       : prompt;
   const { code, out } = await execute(engine, args[engine], input);
   if (code !== 0) throw Error();
-  if (engine === "codex") return { answer: out.trim() };
+  if (engine === "codex") {
+    if (!out.trim().startsWith("{")) return { answer: out.trim() };
+    const lines = out
+      .trim()
+      .split(/\r?\n/)
+      .map((line) => JSON.parse(line))
+      .reverse();
+    const answer = lines.find(
+      (e) => e.type === "item.completed" && e.item?.type === "agent_message",
+    )?.item.text;
+    const u = lines.find((e) => e.type === "turn.completed")?.usage;
+    const usage =
+      u &&
+      Number.isSafeInteger(u.input_tokens) &&
+      Number.isSafeInteger(u.output_tokens)
+        ? {
+            total: u.input_tokens + u.output_tokens,
+            input: u.input_tokens,
+            output: u.output_tokens,
+            cached: u.cached_input_tokens,
+            model,
+          }
+        : undefined;
+    return { answer, usage, tokens: usage?.total };
+  }
   if (engine === "claude") {
     const data = JSON.parse(out);
     if (data.is_error) throw Error();
-    return { answer: data.result?.trim() };
+    const usage = claudeUsage(data);
+    return { answer: data.result?.trim(), usage, tokens: usage?.total };
   }
   const result = out
     .trim()

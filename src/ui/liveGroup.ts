@@ -1,5 +1,5 @@
 import { team, type Agent } from "../agents/team";
-import { sessions, enabled, toggleLive } from "../agents/live";
+import { liveName, sessions, enabled, toggleLive } from "../agents/live";
 import { staff, departments } from "../staff";
 import "./liveGroup.css";
 
@@ -7,12 +7,12 @@ export function initLiveGroup(open: (a: Agent) => void) {
   const dialog = document.createElement("dialog");
   dialog.id = "liveGroup";
   dialog.setAttribute("aria-labelledby", "groupTitle");
-  dialog.innerHTML = `<div class="top"><h2 id="groupTitle">Codex 동시 작업</h2><button aria-label="닫기">×</button></div>
+  dialog.innerHTML = `<div class="top"><h2 id="groupTitle">AI 동시 작업</h2><button aria-label="닫기">×</button></div>
   <p>같은 요청을 각자 독립된 세션에서 처리합니다. 답변은 팀원별 개인 대화에 도착합니다.</p>
   <div class="groupTeams"></div>
   <textarea aria-label="공통 요청" placeholder="각자 맡은 직무의 관점에서 README.md를 검토해 줘." maxlength="800" rows="3"></textarea>
   <label class="devOption"><input type="checkbox">워크트리 수정 · 팀원별 브랜치에서 수정 및 타입 검사</label>
-  <small>기본은 읽기 전용입니다. 선택한 팀원의 Codex 실시간 대화가 켜지며 인원별로 사용량이 발생합니다. 개발 결과는 대표실에서 검토하고 테스트하세요.</small>
+  <small>기본은 읽기 전용입니다. 팀원별로 Claude Code 또는 Codex 실시간 대화가 켜지며 인원별로 사용량이 발생합니다. 개발 결과는 대표실에서 검토하고 테스트하세요.</small>
   <div class="top"><button class="selectAll">전체 선택</button><button class="groupSend"></button></div>`;
   dialog.onclose = () => {
     if (!dialog.open) dialog.remove();
@@ -41,9 +41,10 @@ export function initLiveGroup(open: (a: Agent) => void) {
       const live = sessions[a.id];
       row.querySelector("small")!.textContent = a.busy
         ? a.status
-        : staff[a.id].engine === "codex" && staff[a.id].model
-          ? staff[a.id].model
-          : "기본 모델";
+        : liveName(a.id) +
+          (["claude", "codex"].includes(staff[a.id].engine) && staff[a.id].model
+            ? " · " + staff[a.id].model
+            : "");
       row.querySelector("button")!.textContent = live.running
         ? "진행 보기 ↗"
         : "대화 ↗";

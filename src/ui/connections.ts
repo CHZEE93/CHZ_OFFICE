@@ -1,4 +1,10 @@
-import { engines, type Engine, type Status } from "../agents/providers";
+import {
+  efforts,
+  type Effort,
+  engines,
+  type Engine,
+  type Status,
+} from "../agents/providers";
 import type { Member } from "../staff";
 
 async function post(path: string, body: object = {}) {
@@ -61,6 +67,9 @@ export function connections(root: HTMLElement) {
       model = $<HTMLInputElement>("#model"),
       soul = $<HTMLTextAreaElement>("#soul");
     engine.value = member.engine;
+    const effort = $<HTMLSelectElement>("#effort");
+    effort.value = member.effort ?? "";
+    effort.parentElement!.hidden = !["codex", "claude"].includes(member.engine);
     model.value = member.model;
     model.disabled = ["auto", "mock"].includes(member.engine);
     model.placeholder = model.disabled
@@ -88,6 +97,7 @@ export function connections(root: HTMLElement) {
  <div class="services">${(["codex", "claude", "agy", "api"] as const).map((k) => "<div>" + engines[k] + '<small data-service="' + k + '"></small></div>').join("")}</div>
  <div id="loginHelp" hidden>Claude Code를 사용하려면 터미널에서 <code>claude auth login</code>을 실행한 뒤 ‘다시 확인’을 누르세요.</div>
  <div class="modelLine"><label>실행 서비스<select id="engine"></select></label><label>모델 ID<input id="model" autocomplete="off" maxlength="96"></label></div>
+ <label>실시간 추론 강도<select id="effort"><option value="">모델 기본값</option></select></label>
  <small id="policy"></small><small id="branch"></small>
  <label>업무 원칙 · soul.md <small id="path"></small><textarea id="soul" maxlength="4000" placeholder="불러오는 중…"></textarea></label>
  <small>이 PC의 CLI 로그인을 공유합니다. 실행 시 업무 원칙과 요청이 선택한 서비스로 전송되며 사용량이 발생할 수 있습니다.</small>`;
@@ -96,9 +106,15 @@ export function connections(root: HTMLElement) {
       soul = $<HTMLTextAreaElement>("#soul");
     for (const [key, title] of Object.entries(engines))
       engine.add(new Option(title, key));
+    const effort = $<HTMLSelectElement>("#effort");
+    for (const value of efforts) effort.add(new Option(value, value));
+    effort.onchange = () => {
+      member.effort = (effort.value || undefined) as Effort | undefined;
+    };
     engine.onchange = () => {
       member.engine = engine.value as Engine;
       member.model = "";
+      delete member.effort;
       display();
     };
     model.oninput = () => (member.model = model.value.trim());

@@ -1,6 +1,7 @@
+import { liveEngine, liveModel, engines } from "../src/agents/providers";
 import { validStaff, type Member } from "../src/staff";
 import type { Mission, Dispatch } from "../src/agents/mission";
-import { LiveCodex } from "./liveCodex";
+import { LiveSession } from "./liveCodex";
 
 const planSchema = {
   type: "object",
@@ -23,9 +24,9 @@ const planSchema = {
   },
 };
 type Result = Pick<
-  ReturnType<LiveCodex["snapshot"]>,
+  ReturnType<LiveSession["snapshot"]>,
   "answer" | "body" | "code"
->;
+> & { usage?: import("../src/agents/usage").Usage };
 type Run = (
   id: number,
   prompt: string,
@@ -41,32 +42,30 @@ type Request = {
   pool: number[];
   development: boolean;
 };
-function codexRunner(
+function sessionRunner(
   req: Request,
   read: (id: number) => string,
   signal: AbortSignal,
+  notify: (id: number, detail: string, at: number) => void,
 ): Run {
   return async (id, prompt, edit, schema) => {
     const member = req.staff[id];
     const instructions = member.name + " · " + member.role + "\n" + read(id);
     let finish!: () => void;
     const done = new Promise<void>((resolve) => (finish = resolve));
-    const live = new LiveCodex(
+    const live = new LiveSession(
       req.token,
       instructions,
       finish,
       edit ? id : undefined,
+      liveEngine(member),
+      member.effort,
+      (detail, at) => notify(id, detail, at),
     );
     const stop = () => live.close("위임 중단");
     signal.addEventListener("abort", stop);
     try {
-      live.run(
-        req.token,
-        prompt,
-        member.engine === "codex" ? member.model : "",
-        instructions,
-        schema,
-      );
+      live.run(req.token, prompt, liveModel(member), instructions, schema);
       await done;
       const result = live.snapshot();
       if (result.error) throw Error(member.name + " · " + result.error);
@@ -80,7 +79,7 @@ function codexRunner(
 export function delegations(
   running: Set<number>,
   read: (id: number) => string,
-  runner = codexRunner,
+  runner = sessionRunner,
 ) {
   const jobs = new Map<string, { state: Mission; stop: () => void }>();
   return (req: Request, send: (data: object, status?: number) => void) => {
@@ -129,7 +128,9 @@ export function delegations(
       events: [],
     };
     const controller = new AbortController();
-    const run = runner(req, read, controller.signal);
+    const run = runner(req, read, controller.signal, (id, detail, at) => {
+      if (state.busy) (state.activity ??= []).push({ id, detail, at });
+    });
     const name = (id: number) => staff[id].name;
     const record = (
       id: number,
@@ -140,6 +141,7 @@ export function delegations(
       state.events.push({
         id,
         author: name(id),
+        engine: engines[liveEngine(staff[id])],
         kind,
         content,
         at: Math.max(Date.now(), (state.events.at(-1)?.at ?? 0) + 1),
@@ -170,7 +172,7 @@ export function delegations(
       schema?: object,
     ) {
       controller.signal.throwIfAborted();
-      state.calls++;
+      const call = ++state.calls;
       const result = await run(
         id,
         "사용자 목표: " +
@@ -182,6 +184,14 @@ export function delegations(
         schema,
       );
       controller.signal.throwIfAborted();
+      if (result.usage)
+        (state.measurements ??= []).push({
+          key: token + ":" + call,
+          at: Date.now(),
+          agent: id,
+          source: engines[liveEngine(staff[id])],
+          usage: result.usage,
+        });
       if (!result.answer.trim())
         throw Error(name(id) + " 응답이 비어 있습니다.");
       return result;

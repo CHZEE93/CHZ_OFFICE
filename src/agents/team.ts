@@ -1,9 +1,10 @@
+import { storage, readSaved, writeSaved } from "../storage";
 import { restSeat } from "../world/lounge";
 import { label } from "./providers";
 import { staff, seats, departments } from "../staff";
 import { Actor } from "../world/actors";
 import { reply } from "./client";
-import { enabled, sessions, restoreLive, runLive } from "./live";
+import { liveName, enabled, sessions, restoreLive, runLive } from "./live";
 import { restoreThread, storeThread, type Entry } from "./history";
 export const states = ["휴식 중", "이동 중", "작업 중", "응답 완료", "복귀 중"];
 import { records, resources, log, save, type RecordItem } from "./records";
@@ -38,7 +39,7 @@ export class Agent extends Actor {
   turn?: Turn;
   get status() {
     if (this.delegation) return this.delegation;
-    if (sessions[this.id].running) return "Codex 작업 중";
+    if (sessions[this.id].running) return liveName(this.id) + " 작업 중";
     return this.reserved && !this.turn ? "협업 대기" : states[this.state];
   }
   assignment?: {
@@ -73,6 +74,42 @@ export class Agent extends Actor {
     const saved = restoreThread(id);
     this.messages.push({ role: "assistant", content: intro }, ...saved.items);
     this.contextStart = saved.start;
+    const recovery = readSaved<Agent["failure"]>("task-" + id, undefined);
+    if (recovery) {
+      const { job } = recovery;
+      for (const field of ["original", "verify"] as const) {
+        const ref = job[field];
+        if (ref)
+          job[field] = records.find(
+            (r) => r.at === ref.at && r.agent === ref.agent,
+          );
+      }
+      if (job.original?.status === "수정 요청") {
+        job.original.status = "승인 대기";
+        delete job.original.feedback;
+        save();
+      }
+      this.failure = recovery;
+    } else if (
+      this.messages.at(-1)?.role === "user" &&
+      !this.messages.at(-1)?.live
+    ) {
+      const last = this.messages.at(-1)!;
+      this.messages.push({
+        role: "assistant",
+        content: "실행이 중단되었습니다. 요청은 자동으로 다시 보내지 않습니다.",
+        live: true,
+        author: name,
+        at: Date.now(),
+        room: last.room,
+        kind: "연결 끊김",
+      });
+      storeThread(id, this.messages, this.contextStart);
+    }
+  }
+  clearFailure() {
+    this.failure = undefined;
+    storage.removeItem("task-" + this.id);
   }
   append(entry: Entry) {
     const job = this.assignment;
@@ -135,6 +172,13 @@ export class Agent extends Actor {
     if (enabled(this.id) && !this.turn && !assignment)
       return this.startLive(content, false);
     this.assignment = assignment;
+    if (assignment)
+      writeSaved("task-" + this.id, {
+        content,
+        job: assignment,
+        reason:
+          "실행 중 연결이 끊겼습니다. 변경 사항을 확인한 뒤 필요하면 다시 실행하세요.",
+      });
     clearTimeout(this.resetTimer);
     this.append({ role: "user", content });
     const [x, y] = this.goal;
@@ -148,7 +192,7 @@ export class Agent extends Actor {
     this.leave();
     this.go(this.goal[0], this.goal[1] + 20);
     this.state = 1;
-    this.progress = "Codex 연결 중";
+    this.progress = liveName(this.id) + " 연결 중";
     void runLive(this, content, resume).then((answer) => {
       this.path = [];
       this.complete(answer, content, undefined, true);
@@ -203,6 +247,7 @@ export class Agent extends Actor {
           (result.ok ? "테스트 통과" : "테스트 실패") + "\n" + result.output,
       });
       this.assignment = undefined;
+      this.clearFailure();
       this.set(3, result.ok ? "테스트 통과" : "테스트 실패");
       save();
       this.resetTimer = window.setTimeout(() => this.returnHome(), 3000);
@@ -300,12 +345,13 @@ export class Agent extends Actor {
         this.failure = job
           ? { content, job, reason: answer.content }
           : undefined;
+      if (job && this.failure) writeSaved("task-" + this.id, this.failure);
       this.turn = undefined;
       turn?.finish(null);
       save();
       return;
     }
-    if (this.assignment) this.failure = undefined;
+    if (this.assignment) this.clearFailure();
     if (code?.live) {
       for (const previous of records) {
         if (
@@ -331,6 +377,7 @@ export class Agent extends Actor {
       source: answer.source,
       at: Date.now(),
       tokens: answer.tokens,
+      usage: "usage" in answer ? answer.usage : undefined,
       status: this.assignment || turn?.final || code ? "승인 대기" : "대화",
     });
     resources.unshift({

@@ -1,7 +1,8 @@
+import type { Usage } from "../src/agents/usage";
 import { delegations } from "./delegation";
 import { targets, codeJob, testJob, JobError } from "./worktree";
 import { invoke, probe } from "./cli";
-import { LiveCodex } from "./liveCodex";
+import { LiveSession } from "./liveCodex";
 import { souls } from "./souls";
 import { validConnection, label } from "../src/agents/providers";
 import { staff, departments } from "../src/staff";
@@ -10,7 +11,7 @@ export function chat(env: Record<string, string>) {
   const profiles = souls();
   const running = new Set<number>();
   const delegate = delegations(running, (id) => profiles.read(id));
-  const sessions = new Map<string, LiveCodex>();
+  const sessions = new Map<string, LiveSession>();
   return async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader("Content-Type", "application/json");
     res.setHeader("Cache-Control", "no-store");
@@ -43,7 +44,7 @@ export function chat(env: Record<string, string>) {
         if (
           !Number.isInteger(id) ||
           !staff[id] ||
-          !["start", "status", "stop"].includes(action)
+          !["start", "status", "stop", "approve", "deny"].includes(action)
         )
           return send({ error: "잘못된 팀원 또는 작업입니다." }, 400);
         const development = data.development === true;
@@ -59,7 +60,7 @@ export function chat(env: Record<string, string>) {
             !text.trim() ||
             text.length > 800 ||
             !validConnection(member) ||
-            member.engine !== "codex" ||
+            (member.engine !== "codex" && member.engine !== "claude") ||
             typeof member.name !== "string" ||
             member.name.length > 10 ||
             typeof member.role !== "string" ||
@@ -68,29 +69,48 @@ export function chat(env: Record<string, string>) {
             return send({}, 400);
           const instructions =
             member.name + " · " + member.role + "\n" + profiles.read(id);
-          const profile = JSON.stringify([instructions, member.model]);
+          const profile = JSON.stringify([
+            instructions,
+            member.engine,
+            member.model,
+            member.effort,
+          ]);
           if (live?.token === token && live.state.request === request)
             return send(live.snapshot());
           if (running.has(id))
             return send({ error: "이 팀원은 이미 작업 중입니다." }, 409);
           if (!live || live.token !== token || live.profile !== profile) {
             live?.close();
-            live = new LiveCodex(
+            live = new LiveSession(
               token,
               profile,
               () => running.delete(id),
               development ? id : undefined,
+              member.engine,
+              member.effort,
             );
             sessions.set(key, live);
           }
           running.add(id);
-          live.run(request, text, member.model, instructions);
+          live.run(
+            request,
+            text,
+            member.model,
+            instructions,
+            undefined,
+            development && data.confirm === true,
+          );
         }
         if (!live || live.token !== token || live.state.request !== request)
           return send(
             { error: "세션이 종료됐습니다. 새 요청으로 시작하세요." },
             404,
           );
+        if (
+          (action === "approve" || action === "deny") &&
+          !live.decide(data.approval, action === "approve")
+        )
+          return send({ error: "이미 처리된 승인 요청입니다." }, 409);
         if (action === "stop" && live.state.busy)
           live.close("사용자가 작업을 중단했습니다.");
         return send(live.snapshot());
@@ -186,6 +206,7 @@ export function chat(env: Record<string, string>) {
           content: String(m.content).slice(0, 12000),
         }));
         let provider = label(member);
+        let usage: Usage | undefined;
         const ask = async (extra: string) => {
           if (engine !== "api" && engine !== "auto") {
             const result = await invoke(
@@ -200,6 +221,12 @@ export function chat(env: Record<string, string>) {
             if ("error" in result)
               throw new JobError(result.error || "연결 실패");
             if (!result.answer) throw Error();
+            usage =
+              "usage" in result
+                ? result.usage
+                : typeof result.tokens === "number"
+                  ? { total: result.tokens, model }
+                  : undefined;
             return result;
           }
           if (!env.OPENAI_API_KEY)
@@ -229,6 +256,14 @@ export function chat(env: Record<string, string>) {
           const answer = result.choices[0].message.content.trim();
           if (!answer) throw Error();
           provider = "OpenAI · " + chosen;
+          if (result.usage)
+            usage = {
+              total: result.usage.total_tokens,
+              input: result.usage.prompt_tokens,
+              output: result.usage.completion_tokens,
+              cached: result.usage.prompt_tokens_details?.cached_tokens,
+              model: chosen,
+            };
           return { answer, tokens: result.usage?.total_tokens };
         };
         const outcome = file
@@ -238,7 +273,7 @@ export function chat(env: Record<string, string>) {
               async (prompt) => (await ask(prompt)).answer,
             )
           : await ask("");
-        send({ ...outcome, source: provider });
+        send({ ...outcome, source: provider, usage, tokens: usage?.total });
       } catch (e) {
         if (e instanceof JobError) return send({ error: e.message }, 422);
         if (file)

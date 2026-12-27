@@ -141,8 +141,6 @@ export function close() {
   input.blur();
 }
 el('[aria-label="대화 닫기"]').onclick = close;
-el("#expandChat").onclick = () =>
-  document.querySelector<HTMLButtonElement>("#talk")!.click();
 form.onsubmit = (e) => {
   e.preventDefault();
   if (!active || active.busy || !input.value.trim()) return;

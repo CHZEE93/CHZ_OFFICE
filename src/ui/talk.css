@@ -18,6 +18,7 @@ body.talking :is(aside, #drawer) {
   border-radius: 16px;
   overflow: hidden;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: clamp(268px, 24vw, 358px) minmax(0, 1fr);
   color: #28334d;
   background: #ffffff;
@@ -25,6 +26,28 @@ body.talking :is(aside, #drawer) {
   font:
     14px/1.45 "Malgun Gothic",
     sans-serif;
+}
+.chatModes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.chatModes button {
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 15px;
+  background: transparent;
+  color: #536484;
+}
+.chatModes button:hover {
+  background: #f5f6fb;
+}
+.chatModes button[aria-pressed="true"] {
+  color: #5144bc;
+  background: #eeecff;
 }
 #conversation button {
   font: 600 13px system-ui;
@@ -369,12 +392,15 @@ body.talking :is(aside, #drawer) {
 @media (max-width: 680px) {
   #conversation {
     display: flex;
+    flex-direction: column;
     inset: 105px 0 0;
     border: 0;
     border-radius: 0;
   }
+  .chatModes button,
   .rail,
   .reader {
+    flex: 1;
     width: 100%;
   }
   #conversation:not(.listing) .rail,

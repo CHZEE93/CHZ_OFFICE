@@ -300,7 +300,7 @@ export function initDelegation(
       const cross = scope.selectedIndex === 0;
       parallel.parentElement!.hidden = !cross;
       dialog.querySelector(".explain")!.textContent = cross
-        ? "총괄 팀장이 다른 팀장과 협의한 뒤 칸반에 최대 6건을 생성합니다. 팀별 검토 후 대표실에 보고합니다. 최대 15턴입니다."
+        ? "총괄 팀장이 다른 팀장과 협의한 뒤 칸반에 최대 6건을 생성합니다. 선행 업무가 검수를 통과하면 결과를 다음 담당자에게 전달합니다. 업무별 자동 수정 1회, 최대 33턴입니다."
         : "선택한 팀장이 직접 최대 두 명을 배정합니다. 동료 검토와 최종 보고까지 최대 8턴입니다.";
       const groups = leaders.filter(
         (l) =>

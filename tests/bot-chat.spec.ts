@@ -34,9 +34,18 @@ test("bot chat groups only multi-agent responses, keeps drafts separate and rest
   await expect(timeline).toContainText("첫 의견");
   await page.fill(".writeArea textarea", "@루미 혼자");
   await expect(page.locator(".writeArea form button")).toBeDisabled();
-  await page.click("#talk");
+  await page.click(".personalView");
+  await expect(page.locator("#views #botChat")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#views")).not.toContainText("메시지");
   await page.click(".allThreads");
   await expect(page.locator(".writeArea textarea")).toHaveValue("");
+  await expect(timeline).toContainText("개인 메시지");
+  await page.click(".collaborationView");
+  await expect(timeline).not.toContainText("개인 메시지");
+  await expect(page.locator(".writeArea textarea")).toHaveValue("@루미 혼자");
   await page.reload();
   await page.click("#botChat");
   await expect(timeline.locator(".entry")).toHaveCount(3);

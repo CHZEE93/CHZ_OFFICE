@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await page.click("#talk");
+  await page.click("#botChat");
+  await page.click(".personalView");
   await page.click(".allThreads");
 });
 test("mention autocomplete, default recipient, validation and draft", async ({
@@ -54,7 +55,8 @@ test("only mentioned agents share replies and submit one final document", async 
   await expect(page.locator(".timeline .user")).toHaveCount(1);
   await expect(page.locator(".timeline .assistant")).toHaveCount(4);
   await page.reload();
-  await page.click("#talk");
+  await page.click("#botChat");
+  await page.click(".personalView");
   await page.click(".allThreads");
   await expect(page.locator(".timeline .entry")).toHaveCount(5);
   await page.click("#review");

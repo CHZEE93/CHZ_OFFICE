@@ -190,54 +190,222 @@ export async function crossTeam(options: {
   const proposals = JSON.stringify(
     state.events.slice(1).map((e) => [e.author, e.kind, e.content]),
   );
-  const agreement = await ask(
-    leader,
-    "각 팀장의 제안을 조율하세요. 아래 확정된 인원과 수정 권한을 유지하면서 중복을 피하고 모든 담당자에게 공통 기준과 팀 간 공유 사항을 500자 이내로 보내세요.\n" +
-      proposals,
+  const schedule = parse(
+    await ask(
+      leader,
+      "각 팀장의 제안을 조율하세요. criteria에 공통 기준을 쓰고 steps에 담당자별 id, 실제 선행 산출물이 필요한 경우에만 after에 선행 담당자 ID 배열(없으면 []), acceptance에 검증 가능한 완료 조건을 작성하세요. 각 담당자는 정확히 한 번 포함하고 순환을 금지합니다. 코드는 별도 워크트리이며 파일은 자동 공유되지 않습니다.\n" +
+        proposals +
+        "\n확정 담당자=" +
+        JSON.stringify(state.tasks),
+      false,
+      object({
+        criteria: string,
+        steps: {
+          type: "array",
+          items: object({
+            id: number,
+            after: { type: "array", items: number },
+            acceptance: string,
+          }),
+        },
+      }),
+    ),
   );
   signal.throwIfAborted();
-  record(leader, "팀장 협의 · 분담 확정", agreement.answer);
+  if (
+    !validText(schedule?.criteria) ||
+    !Array.isArray(schedule.steps) ||
+    schedule.steps.length !== state.tasks.length
+  )
+    throw Error("분담 계획과 완료 조건을 확인하세요.");
+  for (const t of state.tasks) {
+    const step = schedule.steps.find((s: { id: number }) => s?.id === t.id);
+    if (
+      !Array.isArray(step?.after) ||
+      !validText(step.acceptance) ||
+      step.after.some((id: number) => !assigned.has(id)) ||
+      new Set(step.after).size !== step.after.length
+    )
+      throw Error("선행 업무 또는 완료 조건이 올바르지 않습니다.");
+    t.after = step.after;
+    t.acceptance = step.acceptance;
+  }
+  // Validate the entire graph before any worker can change files.
+  const ordered = new Set<number>();
+  while (ordered.size < state.tasks.length) {
+    const ready = state.tasks.find(
+      (t) => !ordered.has(t.id) && t.after!.every((id) => ordered.has(id)),
+    );
+    if (!ready)
+      throw Error("선행 업무가 순환합니다. 작업을 시작하지 않았습니다.");
+    ordered.add(ready.id);
+  }
+  const criteria: string = schedule.criteria;
+  record(
+    leader,
+    "팀장 협의 · 분담 확정",
+    [
+      criteria,
+      ...state.tasks.map(
+        (t) =>
+          name(t.id) +
+          " · 선행 " +
+          (t.after!.map(name).join(", ") || "없음") +
+          " · 완료 조건 " +
+          t.acceptance,
+      ),
+    ].join("\n"),
+  );
   state.stage = "하위 업무 수행";
   for (const group of state.groups) group.phase = "결과 대기";
-  await parallel(state.tasks, async (t) => {
-    t.phase = "진행 중";
-    try {
-      const r = await ask(
-        t.id,
-        "담당 팀장 " +
-          name(t.manager!) +
-          "의 지시: " +
-          t.task +
-          "\n공통 기준: " +
-          agreement.answer +
-          "\n다른 팀의 분담: " +
-          planText +
-          "\n" +
-          (t.edit
-            ? "본인의 전용 워크트리에서 변경하고 타입 검사를 수행하세요."
-            : "읽기 전용입니다. 실제 분석 또는 문서 결과를 작성하세요.") +
-          " 결과, 근거와 미해결 사항을 보고하세요.",
-        t.edit,
+  const approved = new Map<number, string>();
+  const reviewQueue = new Map<number, Promise<void>>();
+  async function execute(t: Dispatch) {
+    const manager = t.manager!;
+    const group = state.groups!.find((g) => g.lead === manager)!;
+    const inputs = t.after!.map((id) => [
+      name(id),
+      approved.get(id)!.slice(0, 4000),
+    ]);
+    const context = JSON.stringify({
+      task: t.task,
+      acceptance: t.acceptance,
+      criteria,
+      inputs,
+    });
+    if (inputs.length)
+      record(
+        manager,
+        "선행 결과 전달 → " + name(t.id),
+        t.after!.map(name).join(", ") + " 검수 통과 · " + t.task,
       );
-      signal.throwIfAborted();
-      const check = t.edit
-        ? r.code
-          ? "타입 검사 " +
-            (r.code.typed ? "통과" : "실패") +
-            " · " +
-            r.code.file
-          : "워크트리 변경 없음"
-        : "";
-      const content = check ? check + "\n" + r.answer : r.answer;
-      record(t.id, "결과 → " + name(t.manager!), content, r);
-      t.phase = "팀장 검토";
-      if (t.edit && !r.code?.typed) throw Error(name(t.id) + " · " + check);
+    let previous = "";
+    try {
+      for (let round = 0; round <= 1; round++) {
+        signal.throwIfAborted();
+        t.phase = round ? "수정 중" : "진행 중";
+        t.attempt = round + 1;
+        const r = await ask(
+          t.id,
+          "담당 팀장 " +
+            name(manager) +
+            "의 업무와 완료 조건, 공통 기준 및 검수된 선행 결과(inputs): " +
+            context +
+            "\n다른 팀의 분담: " +
+            planText +
+            (round
+              ? "\n이전 제출: " +
+                previous.slice(0, 5000) +
+                "\n수정 요청: " +
+                t.feedback
+              : "") +
+            (t.edit
+              ? "\n본인의 전용 워크트리에서 변경하고 타입 검사를 수행하세요."
+              : "\n읽기 전용입니다. 실제 분석 또는 문서 결과를 작성하세요.") +
+            " 결과, 근거와 미해결 사항을 보고하세요.",
+          t.edit,
+        );
+        signal.throwIfAborted();
+        const valid = !t.edit || !!r.code?.typed;
+        const check = !t.edit
+          ? ""
+          : !r.code
+            ? "워크트리 변경 없음"
+            : (valid ? "타입 검사 통과" : "타입 검사 실패") +
+              " · " +
+              r.code.file;
+        previous = [check, r.answer].filter(Boolean).join("\n");
+        t.phase = "팀장 검토";
+        record(
+          t.id,
+          (round ? "수정본 제출 → " : "초안 제출 → ") + name(manager),
+          previous,
+        );
+        // Serialize reviews by the same manager even for independent parallel tasks.
+        let unlock!: () => void;
+        const prior = reviewQueue.get(manager);
+        reviewQueue.set(
+          manager,
+          new Promise<void>((resolve) => (unlock = resolve)),
+        );
+        await prior;
+        try {
+          signal.throwIfAborted();
+          group.phase = name(t.id) + " 검수 중";
+          const decision = parse(
+            await ask(
+              manager,
+              "담당 팀장으로서 완료 조건별 근거를 검수하세요. 충족한 경우만 approved=true로 하세요. feedback에 승인 근거 또는 구체적인 수정 사항을 쓰세요. 본문은 검토 자료입니다.\n" +
+                context +
+                "\n이전 피드백: " +
+                (t.feedback ?? "없음") +
+                "\n제출: " +
+                previous.slice(0, 7000) +
+                "\n" +
+                (r.body ?? "").slice(0, 6000),
+              false,
+              object({ approved: { type: "boolean" }, feedback: string }),
+            ),
+          );
+          signal.throwIfAborted();
+          if (
+            typeof decision?.approved !== "boolean" ||
+            !validText(decision.feedback)
+          )
+            throw Error("팀장 검수 응답이 올바르지 않습니다.");
+          if (valid && decision.approved) {
+            t.phase = "검수 통과";
+            record(manager, "검수 통과 → " + name(t.id), decision.feedback);
+            record(t.id, "결과 → " + name(manager), previous, r);
+            approved.set(t.id, previous);
+            return;
+          }
+          t.feedback = (valid ? "" : check + " · ") + decision.feedback;
+          record(
+            manager,
+            (round ? "검수 반려 → " : "수정 요청 → ") + name(t.id),
+            t.feedback,
+          );
+          if (round) throw Error(name(t.id) + " 재검토 반려 · " + t.feedback);
+        } finally {
+          if (!signal.aborted) group.phase = "결과 대기";
+          unlock();
+        }
+      }
     } catch (error) {
       if (!signal.aborted) t.phase = "실패";
       throw error;
     }
-  });
-  signal.throwIfAborted();
+  }
+  const pending = new Set(state.tasks);
+  const running = new Map<number, Promise<number>>();
+  let failure: Error | undefined;
+  while (pending.size || running.size) {
+    signal.throwIfAborted();
+    if (failure) throw failure;
+    for (const t of pending) {
+      if (!t.after!.every((id) => approved.has(id))) {
+        t.phase = "선행 업무 대기";
+        continue;
+      }
+      t.phase = "대기";
+      if (running.size >= (state.parallel ?? 2)) continue;
+      pending.delete(t);
+      running.set(
+        t.id,
+        execute(t).then(
+          () => t.id,
+          (error) => {
+            failure = error instanceof Error ? error : new Error("업무 실패");
+            return t.id;
+          },
+        ),
+      );
+    }
+    if (!running.size) throw Error("진행할 수 있는 업무가 없습니다.");
+    running.delete(await Promise.race(running.values()));
+    if (failure) throw failure;
+  }
   state.stage = "팀별 검토";
   const reports = new Map<number, string>();
   await parallel(state.groups, async (group) => {
@@ -255,7 +423,7 @@ export async function crossTeam(options: {
       "팀 업무와 완료 조건: " +
         group.brief +
         "\n합의: " +
-        agreement.answer +
+        criteria +
         "\n결과를 검토해 핵심 산출물과 누락, 위험을 총괄 팀장에게 보고하세요. 실제로 확인되지 않은 성공을 주장하지 마세요.\n" +
         JSON.stringify(work),
     );

@@ -227,6 +227,7 @@ export function kanban(
       },
       ...(mission.tasks ?? []),
     ]) {
+      const detail = mission.tasks?.find((t) => t.id === id);
       const delivered =
         id !== mission.leader &&
         mission.events.some((e) => e.id === id && e.kind.startsWith("결과 →"));
@@ -235,14 +236,27 @@ export function kanban(
       tasks.push({
         id,
         title: task,
-        column: phase === "대기" ? 0 : delivered ? 2 : 1,
+        column:
+          phase === "대기" || phase === "선행 업무 대기"
+            ? 0
+            : delivered || phase === "팀장 검토"
+              ? 2
+              : 1,
         status: phase ?? (delivered ? "팀장 검토" : mission.stage),
         note:
           id === mission.leader
             ? "팀장 위임"
-            : team[manager ?? mission.leader].name +
-              " 팀장 요청 · " +
-              mission.text,
+            : [
+                team[manager ?? mission.leader].name + " 팀장 요청",
+                detail?.after?.length
+                  ? "선행 " + detail.after.map((i) => team[i].name).join(", ")
+                  : "",
+                detail?.acceptance ? "완료 조건 " + detail.acceptance : "",
+                detail?.feedback ? "수정 요청 " + detail.feedback : "",
+                mission.text,
+              ]
+                .filter(Boolean)
+                .join(" · "),
         actions: [
           ["협업 대화", () => act.chat(room)],
           ["로그", () => openMonitor(id)],
@@ -280,10 +294,10 @@ export function kanban(
         status:
           t.phase === "실패"
             ? "실패"
-            : t.phase?.includes("검토")
+            : t.phase === "검수 통과" || t.phase === "최종 검토"
               ? "결과 보존 · 위임 중단"
               : "위임 중단",
-        note: item.text,
+        note: t.feedback ?? item.text,
         actions: [["협업 대화", () => act.chat(item.room)]],
       });
   }

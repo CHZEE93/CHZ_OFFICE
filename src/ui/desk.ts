@@ -55,7 +55,12 @@ function change(next: string) {
   }
   document
     .querySelectorAll("#views button")
-    .forEach((b) => b.setAttribute("aria-pressed", String(b.id === view)));
+    .forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(b.id === (chatting ? "botChat" : view)),
+      ),
+    );
   workspace.hidden = inOffice() || chatting;
   $("main").hidden = $("footer").hidden = !inOffice();
   $("aside").classList.remove("visible");
@@ -548,17 +553,25 @@ function card(r: RecordItem) {
     });
 }
 export function initDesk(stop: () => void) {
+  const switchChat = (collaboration: boolean) => {
+    stop();
+    change(collaboration ? "botChat" : "talk");
+  };
+  $("#expandChat").onclick = () => switchChat(false);
   bots = initTalk(
     () => compose(),
     () => change("office"),
+    switchChat,
     true,
   );
   talk = initTalk(
     () => compose(),
     () => change("office"),
+    switchChat,
   );
   for (const b of document.querySelectorAll<HTMLButtonElement>("#views button"))
     b.onclick = () => {
+      if (b.id === "botChat" && view === "talk") return;
       stop();
       change(b.id);
     };

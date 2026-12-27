@@ -48,10 +48,18 @@ function date(at: number) {
 function lastTime(a: Agent) {
   return a.messages.at(-1)?.at || 0;
 }
-export function initTalk(task: () => void, office: () => void, bots = false) {
+export function initTalk(
+  task: () => void,
+  office: () => void,
+  switchChat: (collaboration: boolean) => void,
+  bots = false,
+) {
   const root = document.createElement("section");
   root.id = "conversation";
-  root.innerHTML = `<div class="rail">
+  root.innerHTML = `<div class="chatModes" role="group" aria-label="대화 보기">
+ <button class="collaborationView" aria-pressed="${bots}">협업 주제</button>
+ <button class="personalView" aria-pressed="${!bots}">전체·개인 대화</button>
+ </div><div class="rail">
  <div class="railHead"><h2>대화</h2><span></span></div>
  <input type="search" placeholder="팀원 또는 메시지 검색" aria-label="팀원 또는 메시지 검색">
  <button class="allThreads" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14v10H8l-5 4z"/><path d="M10 17h6l5 4V9h-2"/></svg>전체 대화<span></span></button>
@@ -75,6 +83,8 @@ export function initTalk(task: () => void, office: () => void, bots = false) {
     box = $<HTMLTextAreaElement>("textarea"),
     form = $<HTMLFormElement>("form"),
     latest = $(".latest");
+  $(".collaborationView").onclick = () => switchChat(true);
+  $(".personalView").onclick = () => switchChat(false);
   const mentions = initMentions(root, box, bots);
   let topic: Entry | undefined;
   const blank = node($(".reader"), "div", "botWelcome");

@@ -22,7 +22,8 @@ test("expand a teammate chat, keep drafts, search, reload and continue", async (
   await expect(page.locator(".chat .assistant")).toHaveCount(2, {
     timeout: 12000,
   });
-  await page.click("#talk");
+  await page.click("#botChat");
+  await page.click(".personalView");
   await page.locator(".thread").filter({ hasText: "루미" }).click();
   await expect(box).toHaveValue("루미 초안");
   await page.fill(".rail input", "통계 초안");
@@ -32,7 +33,8 @@ test("expand a teammate chat, keep drafts, search, reload and continue", async (
   await page.getByRole("button", { name: "대화 내역 저장" }).click();
   expect((await download).suggestedFilename()).toBe("하루-대화.txt");
   await page.reload();
-  await page.click("#talk");
+  await page.click("#botChat");
+  await page.click(".personalView");
   await expect(page.locator(".identityChat")).toContainText("하루");
   await expect(page.locator(".timeline .user")).toHaveCount(1);
   const sent = page.waitForRequest((r) => r.url().endsWith("/api/chat"));
@@ -45,7 +47,8 @@ test("expand a teammate chat, keep drafts, search, reload and continue", async (
 test("mobile thread navigation and assignment", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.click("#talk");
+  await page.click("#botChat");
+  await page.click(".personalView");
   await page.click(".backList");
   await page.fill(".rail input", "코비");
   await page.click(".thread");
@@ -68,7 +71,8 @@ test("combined timeline keeps sender, order, live updates and individual drafts"
   await page.goto("/");
   await expect(page).toHaveTitle("CHZ 오피스");
   await expect(page.locator(".brand")).toContainText("CHZ 오피스");
-  await page.click("#talk");
+  await page.click("#botChat");
+  await page.click(".personalView");
   const input = page.locator(".writeArea textarea");
   await input.fill("남긴 초안");
   await page.click(".allThreads");
@@ -93,7 +97,8 @@ test("combined timeline keeps sender, order, live updates and individual drafts"
   await expect(page.locator(".found")).toContainText("공동 작업");
   await page.reload();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.click("#talk");
+  await page.click("#botChat");
+  await page.click(".personalView");
   await page.click(".backList");
   await page.click(".allThreads");
   await expect(entries).toHaveCount(4);

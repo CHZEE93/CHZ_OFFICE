@@ -5,7 +5,20 @@ export type Dispatch = {
   task: string;
   edit: boolean;
   manager?: number;
-  phase?: "대기" | "진행 중" | "팀장 검토" | "최종 검토" | "실패" | "중단";
+  after?: number[];
+  acceptance?: string;
+  feedback?: string;
+  attempt?: number;
+  phase?:
+    | "선행 업무 대기"
+    | "수정 중"
+    | "검수 통과"
+    | "대기"
+    | "진행 중"
+    | "팀장 검토"
+    | "최종 검토"
+    | "실패"
+    | "중단";
 };
 export type Mission = {
   leader: number;

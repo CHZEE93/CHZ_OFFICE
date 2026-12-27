@@ -130,7 +130,7 @@ export function delegations(
       text,
       stage: "업무 분담",
       tasks: [],
-      limit: req.mode === "cross" ? 15 : 8,
+      limit: req.mode === "cross" ? 33 : 8,
       parallel: req.parallel ?? 2,
       calls: 0,
       busy: true,
@@ -172,7 +172,8 @@ export function delegations(
       for (const id of held) running.delete(id);
       if (error)
         for (const t of state.tasks)
-          if (t.phase === "대기" || t.phase === "진행 중") t.phase = "중단";
+          if (t.phase && !["검수 통과", "최종 검토", "실패"].includes(t.phase))
+            t.phase = "중단";
       if (error)
         record(
           leader,

@@ -12,15 +12,19 @@ const initial = [
   { name: "테오", role: "백엔드 개발자", dept: 2, seat: 1 },
   { name: "리오", role: "QA 엔지니어", dept: 2, seat: 2 },
 ];
+export const ranks = ["팀장", "선임", "팀원"] as const;
+export type Rank = (typeof ranks)[number];
 export const defaults = initial.map((member, avatar) => ({
   ...member,
   avatar,
+  rank: (member.seat === 0 ? "팀장" : "팀원") as Rank,
   engine: "auto" as Engine,
   model: "",
 }));
 export type Member = (typeof defaults)[number] & { effort?: Effort };
 const key = "chz-staff-v1";
 export function validStaff(list: Member[]) {
+  const leads = new Set<number>();
   const seen = new Set<string>();
   return (
     Array.isArray(list) &&
@@ -40,6 +44,11 @@ export function validStaff(list: Member[]) {
         m.avatar > 9
       )
         return false;
+      if (!ranks.includes(m.rank)) return false;
+      if (m.rank === "팀장") {
+        if (m.dept === -1 || leads.has(m.dept)) return false;
+        leads.add(m.dept);
+      }
       if (m.dept === -1) return m.seat === -1;
       const pos = m.dept + "/" + m.seat;
       if (
@@ -57,7 +66,22 @@ function restore(): Member[] {
   try {
     const value = JSON.parse(localStorage.getItem(key) || "null");
     if (Array.isArray(value)) {
-      const migrated = value.map((m) => ({ engine: "auto", model: "", ...m }));
+      const migrated = value.map((m) => ({
+        engine: "auto",
+        model: "",
+        rank: "팀원",
+        ...m,
+      }));
+      if (value.every((m) => m && m.rank === undefined)) {
+        for (const d of departments.keys()) {
+          const group = migrated.filter((m) => m.dept === d);
+          const lead =
+            group.find((m) => String(m.role).includes("팀장")) ??
+            group.find((m) => m.seat === 0) ??
+            group[0];
+          if (lead) lead.rank = "팀장";
+        }
+      }
       if (validStaff(migrated)) return migrated;
     }
   } catch {}

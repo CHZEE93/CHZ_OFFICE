@@ -31,7 +31,19 @@ type Snapshot = {
 function load(id: number): Link | undefined {
   try {
     const link = JSON.parse(storage.getItem(key(id)) || "null");
-    if (link?.profile === signature(id)) return link;
+    if (link?.profile) {
+      const old = JSON.parse(link.profile);
+      const current = staff[id];
+      if (old.rank === undefined) old.rank = current.rank;
+      if (
+        Object.keys({ ...old, ...current }).every(
+          (k) => old[k] === current[k as keyof typeof current],
+        )
+      ) {
+        link.profile = signature(id);
+        return link;
+      }
+    }
   } catch {}
 }
 export const sessions = staff.map((_, id) => ({

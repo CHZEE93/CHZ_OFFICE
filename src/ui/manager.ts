@@ -1,14 +1,21 @@
 import { connections } from "./connections";
 import { validConnection } from "../agents/providers";
 import "./manager.css";
-import { staff, defaults, departments, persist, type Member } from "../staff";
+import {
+  ranks,
+  staff,
+  defaults,
+  departments,
+  persist,
+  type Member,
+} from "../staff";
 import { team, syncTeam } from "../agents/team";
 import { log } from "../agents/records";
 import { Actor, sprite } from "../world/actors";
 import { species } from "../world/animals";
 
 const positions = ["앞줄", "뒤 왼쪽", "뒤 오른쪽"];
-function portrait(avatar: number, size: number) {
+export function portrait(avatar: number, size: number) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size * 2;
   canvas.style.width = size + "px";
@@ -20,7 +27,7 @@ function portrait(avatar: number, size: number) {
 }
 export function initManager(
   stop: () => void,
-  reserved: (id: number) => boolean,
+  reserved: (id: number) => string,
   updated: () => void,
 ) {
   const dialog = document.createElement("dialog");
@@ -32,6 +39,7 @@ export function initManager(
  <div class="settings"><div class="profileTabs"><button id="profileTab" aria-pressed="true">팀원 프로필</button><button id="aiTab" aria-pressed="false">AI 설정</button></div><div class="edit">
  <div class="identity"><div id="portrait"></div><div><label>이름<input maxlength="10" autocomplete="off"></label><label>직무<input maxlength="24" autocomplete="off"></label></div></div>
  <label>소속 팀 · 좌석<select></select></label>
+ <div id="rankControls" role="group" aria-label="직급"></div><small id="reportsTo"></small>
  <small id="moveNote">사용 중인 좌석을 선택하면 두 자리를 맞바꿉니다.</small>
  <h3>캐릭터</h3><div class="picker"></div></div><div class="aiSettings" hidden></div></div></div>
  <div class="mgrFoot"><button id="resetTeam">기본값 복원</button><span role="status"></span><button id="discard">취소</button><button id="applyTeam" class="primary">변경 저장</button></div>`;
@@ -70,6 +78,14 @@ export function initManager(
     }
     m.dept = dept;
     m.seat = pos;
+    for (const p of [m, other]) {
+      if (
+        p?.rank === "팀장" &&
+        (p.dept < 0 ||
+          list.some((x) => x !== p && x.dept === p.dept && x.rank === "팀장"))
+      )
+        p.rank = "팀원";
+    }
     notice.textContent = other ? other.name + " 님과 자리 교환" : "배치 변경됨";
   }
   function resize(dept: number, n: number) {
@@ -97,11 +113,8 @@ export function initManager(
     const sub = document.createElement("small");
     sub.textContent = team[index].busy
       ? "작업 중"
-      : reserved(index)
-        ? "예약 중"
-        : m.dept < 0
-          ? "미배치"
-          : positions[m.seat];
+      : reserved(index) ||
+        (m.dept < 0 ? "미배치" : m.rank + " · " + positions[m.seat]);
     btn.append(sub);
     btn.onclick = () => {
       id = index;
@@ -188,6 +201,36 @@ export function initManager(
       seat.append(group);
     });
     seat.value = m.dept + ":" + m.seat;
+    const controls = $("#rankControls");
+    controls.replaceChildren("직급");
+    for (const rank of ranks) {
+      const btn = document.createElement("button");
+      btn.textContent = rank;
+      btn.disabled = m.dept < 0 && rank === "팀장";
+      btn.setAttribute("aria-pressed", String(m.rank === rank));
+      btn.onclick = () => {
+        const previous = list.find(
+          (x) => x !== m && x.dept === m.dept && x.rank === "팀장",
+        );
+        if (rank === "팀장" && previous) {
+          previous.rank = "팀원";
+          notice.textContent =
+            previous.name + " → 팀원 · " + m.name + " → 팀장";
+        } else notice.textContent = "직급 변경 · " + rank;
+        m.rank = rank;
+        render();
+      };
+      controls.append(btn);
+    }
+    const lead = list.find((x) => x.dept === m.dept && x.rank === "팀장");
+    $("#reportsTo").textContent =
+      m.dept < 0
+        ? "미배치"
+        : m.rank === "팀장"
+          ? "대표에게 보고 · 업무 위임 가능"
+          : lead
+            ? lead.name + " 팀장에게 보고"
+            : "팀장 공석 · 대표에게 보고";
     const picker = $(".picker");
     picker.replaceChildren();
     species.forEach((s, i) => {
@@ -215,20 +258,24 @@ export function initManager(
     move(list[id], d, i);
     render();
   };
-  document.querySelector<HTMLButtonElement>("#manage")!.onclick = () => {
+  function openManager(memberId?: number) {
     stop();
     list = structuredClone(staff);
     id =
+      memberId ??
       team.find(
         (a) =>
           a.department ===
           document.querySelector(".filters [aria-pressed=true]")?.textContent,
-      )?.id ?? 0;
+      )?.id ??
+      0;
     notice.textContent = "";
     render();
     dialog.showModal();
     dialog.scrollTop = 0;
-  };
+  }
+  document.querySelector<HTMLButtonElement>("#manage")!.onclick = () =>
+    openManager();
   $(".mgrHead button").onclick = $("#discard").onclick = () => dialog.close();
   $("#resetTeam").onclick = () => {
     list = defaults.map((m, i) => ({
@@ -255,7 +302,7 @@ export function initManager(
                 (ai.dirty(i) || JSON.stringify(m) !== JSON.stringify(staff[i]))
               ? "작업 완료 후 변경하세요."
               : reserved(i) && m.dept < 0
-                ? "예약 취소 후 미배치로 옮길 수 있습니다."
+                ? "대기·예약 업무를 먼저 처리하거나 취소하세요."
                 : "";
       if (issue) {
         id = i;
@@ -294,4 +341,5 @@ export function initManager(
     updated();
     dialog.close();
   };
+  return openManager;
 }

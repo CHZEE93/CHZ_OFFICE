@@ -2,6 +2,13 @@ import { storage, readSaved, writeSaved } from "../storage";
 import type { Usage, Measurement } from "./usage";
 import { defaults, staff } from "../staff";
 export type RecordItem = {
+  room?: string;
+  contributions?: {
+    id: number;
+    task: string;
+    author: string;
+    manager?: string;
+  }[];
   code?: {
     live?: boolean;
     file: string;

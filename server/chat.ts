@@ -68,7 +68,13 @@ export function chat(env: Record<string, string>) {
           )
             return send({}, 400);
           const instructions =
-            member.name + " · " + member.role + "\n" + profiles.read(id);
+            member.name +
+            " · " +
+            (member.rank ?? "팀원") +
+            " · " +
+            member.role +
+            "\n" +
+            profiles.read(id);
           const profile = JSON.stringify([
             instructions,
             member.engine,
@@ -195,6 +201,8 @@ export function chat(env: Record<string, string>) {
       try {
         const system =
           departments[member.dept] +
+          " " +
+          (member.rank ?? "팀원") +
           " " +
           member.role +
           " " +

@@ -106,3 +106,28 @@
     font-size: 12px;
   }
 }
+.delegateForm .scopeRow {
+  display: flex;
+  gap: 10px;
+}
+.delegateForm .scopeRow label:first-child {
+  flex: 1;
+}
+.delegateForm .scopeRow label:last-child {
+  width: 32%;
+}
+.delegateForm .scopeRow label[hidden] {
+  display: none;
+}
+.delegateForm .scopeRow select {
+  padding-inline: 5px;
+}
+@media (max-width: 550px) {
+  .missionBar:not([hidden]) {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .missionBar span {
+    flex-basis: 100%;
+  }
+}

@@ -1,3 +1,4 @@
+import { kanban, organization, selectPerson, type Scheduled } from "./planning";
 import { readSaved, writeSaved } from "../storage";
 import { usagePanel } from "./usagePanel";
 import { initTalk } from "./talk";
@@ -13,13 +14,8 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) =>
   document.querySelector<T>(q)!;
 const workspace = $("#workspace"),
   dialog = $<HTMLDialogElement>("#compose");
-type Scheduled = {
-  paused?: boolean;
-  agent: number;
-  title: string;
-  due: number;
-  attachment?: string;
-};
+let manage: ReturnType<typeof initManager>;
+const planning = () => view === "organization" || view === "kanban";
 const scheduled = readSaved<Scheduled[]>("schedule", []);
 const saveQueue = () => writeSaved("schedule", scheduled);
 for (const s of scheduled) if (s.due <= Date.now()) s.paused = true;
@@ -46,6 +42,7 @@ function action(
 function change(next: string) {
   const previous = view;
   view = next;
+  document.body.classList.toggle("planning", planning());
   const chatting = view === "talk" || view === "botChat";
   if (view !== "botChat") bots.close();
   if (view !== "talk") talk.close();
@@ -88,7 +85,11 @@ function submit(
   log(a.name, (original ? "수정 요청 · " : "업무 접수 · ") + title);
   render();
 }
-function compose(original?: RecordItem, prior?: RecordItem) {
+function compose(
+  original?: RecordItem,
+  prior?: RecordItem,
+  preferred?: number,
+) {
   if (!team.some((a) => a.placed)) {
     $("#manage").click();
     return;
@@ -100,6 +101,7 @@ function compose(original?: RecordItem, prior?: RecordItem) {
  ${original ? "" : '<button type="button" id="coding" aria-pressed="false">〈 / 〉 코드 수정 · 워크트리</button><div id="codeForm" hidden><small>전용 브랜치의 선택 파일 전체를 지정한 AI에 전송합니다. 수정 후 타입 검사까지 실행합니다. 자동·모의 서비스는 팀원 관리에서 변경하세요.</small><div id="files"></div></div>'}
  <label>${original ? "수정할 내용" : "업무 내용"}<textarea required maxlength="800" placeholder="원하는 결과물과 조건을 입력하세요"></textarea></label>
  ${original ? "" : '<label>예약 시각 (선택)<input type="datetime-local"></label><small>비우면 바로 실행합니다. 예약 시각에 오피스가 닫혀 있으면 다음 실행 시 대표실에서 확인합니다.</small>'}
+ ${!original && view === "kanban" ? '<button type="button" id="queueTask">대기에 추가</button>' : ""}
  <p role="alert"></p><button class="primary">${original ? "수정 보내기" : "업무 배정"}</button></form>`;
   const select = $<HTMLSelectElement>("#compose select"),
     text = $<HTMLTextAreaElement>("#compose textarea");
@@ -116,7 +118,8 @@ function compose(original?: RecordItem, prior?: RecordItem) {
     if (group.children.length) select.append(group);
   }
   select.value = String(
-    (original && team[original.agent].placed ? original.agent : undefined) ??
+    (preferred != null && team[preferred]?.placed ? preferred : undefined) ??
+      (original && team[original.agent].placed ? original.agent : undefined) ??
       (view === "talk" ? talk.current?.id : panel.active?.id) ??
       team.find(
         (a) =>
@@ -194,6 +197,32 @@ function compose(original?: RecordItem, prior?: RecordItem) {
         files.textContent = "저장소를 확인하세요.";
       }
     };
+  const queueButton = dialog.querySelector<HTMLButtonElement>("#queueTask");
+  if (queueButton)
+    queueButton.onclick = () => {
+      const title = text.value.trim();
+      if (
+        !title ||
+        toggle?.getAttribute("aria-pressed") === "true" ||
+        dialog.querySelector("input")?.value
+      ) {
+        $("#compose p").textContent =
+          "업무 내용을 입력하고 코드 수정과 예약 시각은 비워 두세요.";
+        return;
+      }
+      for (const agent of [+select.value, ...extra])
+        scheduled.push({
+          agent,
+          title,
+          attachment,
+          manual: true,
+          paused: true,
+          due: 0,
+        });
+      saveQueue();
+      dialog.close();
+      render();
+    };
   $("#compose button").onclick = () => dialog.close();
   $<HTMLFormElement>("#compose form").onsubmit = (e) => {
     e.preventDefault();
@@ -246,14 +275,15 @@ function compose(original?: RecordItem, prior?: RecordItem) {
         saveQueue();
         log(team[agent].name, "예약 등록 · " + title);
       }
-      change("review");
+      if (view === "kanban") render();
+      else change("review");
     } else {
       if (ids.some((id) => team[id].busy)) {
         alert.textContent = "담당자가 작업 중입니다. 완료 후 다시 보내 주세요.";
         return;
       }
       for (const id of ids) submit(id, title, original, attachment, file);
-      if (!original && view !== "talk") change("office");
+      if (!original && view !== "talk" && !planning()) change("office");
     }
     dialog.close();
   };
@@ -265,7 +295,65 @@ function render() {
   $("#review span").textContent = String(waiting.length);
   $("#pending").textContent = "승인 대기 " + waiting.length + "건  ›";
   if (inOffice() || view === "talk" || view === "botChat") return;
+  const offsets = Array.from(
+    workspace.querySelectorAll(".lane"),
+    (l) => l.scrollTop,
+  );
   workspace.replaceChildren();
+  if (view === "organization")
+    return organization(
+      workspace,
+      manage,
+      (id) => {
+        selectPerson(id);
+        change("kanban");
+      },
+      (id) => compose(undefined, undefined, id),
+    );
+  if (view === "kanban") {
+    kanban(workspace, scheduled, {
+      refresh: render,
+      compose: (id) => compose(undefined, undefined, id),
+      run: (s) => {
+        if (
+          team[s.agent].busy ||
+          !team[s.agent].placed ||
+          !scheduled.includes(s)
+        )
+          return;
+        scheduled.splice(scheduled.indexOf(s), 1);
+        saveQueue();
+        submit(s.agent, s.title, undefined, s.attachment);
+      },
+      cancel: (s) => {
+        scheduled.splice(scheduled.indexOf(s), 1);
+        saveQueue();
+        render();
+      },
+      review: (r) => {
+        change("review");
+        if (r)
+          workspace.querySelectorAll("article").forEach((row) => {
+            if (row.dataset.result === r.agent + "-" + r.at) {
+              row.scrollIntoView({ block: "center" });
+              row.classList.add("focusedResult");
+            }
+          });
+      },
+      chat: (room) => {
+        change("botChat");
+        bots.openRoom(room);
+      },
+      delegate: () => {
+        change("botChat");
+        bots.delegate();
+      },
+    });
+    workspace
+      .querySelectorAll(".lane")
+      .forEach((l, i) => (l.scrollTop = offsets[i] ?? 0));
+    return;
+  }
   if (view === "review") {
     node(workspace, "h2", "대표실");
     node(
@@ -279,16 +367,17 @@ function render() {
         row,
         "small",
         team[s.agent].name +
-          " · 예약 " +
-          new Date(s.due).toLocaleString("ko-KR"),
+          (s.manual
+            ? " · 시작 대기"
+            : " · 예약 " + new Date(s.due).toLocaleString("ko-KR")),
       );
       node(row, "h3", s.title);
       if (s.paused)
-        action(row, "지난 예약 실행", () => {
+        action(row, s.manual ? "지금 시작" : "지난 예약 실행", () => {
           s.paused = false;
           saveQueue();
         });
-      action(row, "예약 취소", () => {
+      action(row, s.manual ? "대기 취소" : "예약 취소", () => {
         scheduled.splice(scheduled.indexOf(s), 1);
         saveQueue();
         log(team[s.agent].name, "예약 취소 · " + s.title);
@@ -379,6 +468,7 @@ function render() {
 }
 function card(r: RecordItem) {
   const row = node(workspace, "article", "");
+  row.dataset.result = r.agent + "-" + r.at;
   node(
     row,
     "small",
@@ -482,15 +572,42 @@ export function initDesk(stop: () => void) {
     stop();
     compose();
   };
-  initManager(
+  manage = initManager(
     stop,
-    (id) => scheduled.some((s) => s.agent === id),
+    (id) => {
+      const tasks = scheduled.filter((s) => s.agent === id);
+      return tasks.some((s) => s.manual || s.paused)
+        ? "대기 업무"
+        : tasks.length
+          ? "예약 중"
+          : "";
+    },
     () => {
       panel.syncRoster();
       render();
     },
   );
   window.addEventListener("office-update", render);
+  let previousState = "";
+  const sync = () => {
+    if (!planning()) return;
+    const state = JSON.stringify(
+      team.map((a) => [
+        a.status,
+        a.busy,
+        a.progress,
+        a.assignment?.title,
+        a.turn?.kind,
+        sessions[a.id].detail,
+      ]),
+    );
+    if (previousState !== state) {
+      previousState = state;
+      render();
+    }
+  };
+  window.addEventListener("thread-update", sync);
+  window.addEventListener("live-update", sync);
   let day = new Date().toDateString();
   setInterval(() => {
     const now = new Date().toDateString();

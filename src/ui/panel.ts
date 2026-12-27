@@ -72,7 +72,7 @@ export function syncRoster() {
   roster.forEach((btn, i) => {
     const a = team[i];
     btn.querySelector("b")!.textContent = a.name;
-    btn.querySelector("small")!.textContent = a.role;
+    btn.querySelector("small")!.textContent = staff[i].rank + " · " + a.role;
     btn.title = label(staff[i]);
     btn.ariaLabel = a.name + " 대화 열기";
     const c = btn.querySelector("canvas")!.getContext("2d")!;

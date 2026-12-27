@@ -560,6 +560,17 @@ export function initTalk(task: () => void, office: () => void, bots = false) {
     if (selected) update();
   });
   return {
+    openRoom(room?: string) {
+      if (!bots) return;
+      topic = room
+        ? collectTopics().find((t) => t.question.room === room)?.question
+        : undefined;
+      search.value = "";
+      select(null);
+    },
+    delegate() {
+      if (bots) $<HTMLButtonElement>(".assign").click();
+    },
     get current() {
       return selected;
     },

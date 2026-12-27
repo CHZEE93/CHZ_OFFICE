@@ -145,12 +145,18 @@ test("delegate dialog, resume and publish one report", async ({ page }) => {
   await page.fill(".delegateForm textarea", "사용성 조사");
   await page.click(".delegateForm .primary");
   await expect(page.locator(".timeline")).toContainText("@유나");
+  await page.click("#kanban");
+  await expect(page.locator('.lane[data-column="1"] .taskCard')).toHaveCount(2);
+  await expect(page.locator('.lane[data-column="1"]')).toContainText("유나");
   await page.reload();
   await page.click("#botChat");
   complete = true;
   await expect(page.locator(".timeline")).toContainText("사용성 결과");
   await expect(page.locator(".timeline .entry")).toHaveCount(2);
   expect(starts).toBe(1);
+  await page.click("#kanban");
+  await expect(page.locator('.lane[data-column="2"] .taskCard')).toHaveCount(2);
+  await expect(page.locator('.lane[data-column="1"] .taskCard')).toHaveCount(0);
   expect(
     await page.evaluate(
       () => JSON.parse(sessionStorage.getItem("office-results-v1")!).length,

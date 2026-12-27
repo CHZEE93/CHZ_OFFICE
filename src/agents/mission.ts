@@ -1,8 +1,17 @@
 import type { Measurement } from "./usage";
 import type { RecordItem } from "./records";
-export type Dispatch = { id: number; task: string; edit: boolean };
+export type Dispatch = {
+  id: number;
+  task: string;
+  edit: boolean;
+  manager?: number;
+  phase?: "대기" | "진행 중" | "팀장 검토" | "최종 검토" | "실패" | "중단";
+};
 export type Mission = {
   leader: number;
+  limit?: number;
+  parallel?: number;
+  groups?: { lead: number; brief: string; phase: string }[];
   text: string;
   stage: string;
   busy: boolean;
@@ -21,3 +30,7 @@ export type Mission = {
     code?: RecordItem["code"];
   }[];
 };
+export type Interrupted = Pick<
+  Mission,
+  "leader" | "text" | "stage" | "tasks"
+> & { room: string; reason: string };

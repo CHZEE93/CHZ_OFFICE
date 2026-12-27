@@ -1,3 +1,4 @@
+import { crossTeam } from "./crossTeam";
 import { liveEngine, liveModel, engines } from "../src/agents/providers";
 import { validStaff, type Member } from "../src/staff";
 import type { Mission, Dispatch } from "../src/agents/mission";
@@ -23,11 +24,11 @@ const planSchema = {
     },
   },
 };
-type Result = Pick<
+export type Result = Pick<
   ReturnType<LiveSession["snapshot"]>,
   "answer" | "body" | "code"
 > & { usage?: import("../src/agents/usage").Usage };
-type Run = (
+export type Run = (
   id: number,
   prompt: string,
   edit: boolean,
@@ -41,6 +42,8 @@ type Request = {
   staff: Member[];
   pool: number[];
   development: boolean;
+  mode?: "cross" | "direct";
+  parallel?: number;
 };
 function sessionRunner(
   req: Request,
@@ -50,7 +53,8 @@ function sessionRunner(
 ): Run {
   return async (id, prompt, edit, schema) => {
     const member = req.staff[id];
-    const instructions = member.name + " · " + member.role + "\n" + read(id);
+    const instructions =
+      member.name + " · " + member.rank + " · " + member.role + "\n" + read(id);
     let finish!: () => void;
     const done = new Promise<void>((resolve) => (finish = resolve));
     const live = new LiveSession(
@@ -100,7 +104,10 @@ export function delegations(
     if (action !== "start")
       return send({ error: "위임 세션이 종료됐습니다." }, 404);
     if (
+      (req.mode !== undefined && !["cross", "direct"].includes(req.mode)) ||
+      (req.parallel !== undefined && ![1, 2].includes(req.parallel)) ||
       !validStaff(staff) ||
+      staff[leader]?.rank !== "팀장" ||
       typeof text !== "string" ||
       !text.trim() ||
       text.length > 800 ||
@@ -123,10 +130,19 @@ export function delegations(
       text,
       stage: "업무 분담",
       tasks: [],
+      limit: req.mode === "cross" ? 15 : 8,
+      parallel: req.parallel ?? 2,
       calls: 0,
       busy: true,
       events: [],
     };
+    const held = new Set<number>();
+    function reserve(id: number) {
+      if (!state.busy || running.has(id))
+        throw Error(staff[id].name + " · 다른 업무가 진행 중입니다.");
+      running.add(id);
+      held.add(id);
+    }
     const controller = new AbortController();
     const run = runner(req, read, controller.signal, (id, detail, at) => {
       if (state.busy) (state.activity ??= []).push({ id, detail, at });
@@ -153,8 +169,10 @@ export function delegations(
       state.busy = false;
       state.stage = stage;
       controller.abort();
-      running.delete(leader);
-      for (const t of state.tasks) running.delete(t.id);
+      for (const id of held) running.delete(id);
+      if (error)
+        for (const t of state.tasks)
+          if (t.phase === "대기" || t.phase === "진행 중") t.phase = "중단";
       if (error)
         record(
           leader,
@@ -172,6 +190,8 @@ export function delegations(
       schema?: object,
     ) {
       controller.signal.throwIfAborted();
+      if (state.calls >= state.limit!)
+        throw Error("위임 호출 한도에 도달했습니다.");
       const call = ++state.calls;
       const result = await run(
         id,
@@ -197,10 +217,26 @@ export function delegations(
       return result;
     }
     async function collaborate() {
+      if (req.mode === "cross") {
+        await crossTeam({
+          state,
+          staff,
+          eligible,
+          canEdit: req.development === true,
+          ask,
+          record,
+          reserve,
+          signal: controller.signal,
+        });
+        finish("보고 완료");
+        return;
+      }
       const candidates = eligible.map((id) => ({
         id,
         name: name(id),
         role: staff[id].role,
+        rank: staff[id].rank,
+        team: staff[id].dept,
       }));
       const plan = await ask(
         leader,
@@ -244,7 +280,7 @@ export function delegations(
         throw Error("배정 인원, 팀원 상태 또는 수정 권한을 확인하세요.");
       state.tasks = tasks;
       for (const t of tasks) {
-        running.add(t.id);
+        reserve(t.id);
         record(
           leader,
           "업무 분담",
@@ -337,7 +373,7 @@ export function delegations(
       record(leader, "최종 보고", report.answer);
       finish("보고 완료");
     }
-    running.add(leader);
+    reserve(leader);
     record(leader, "지시", text);
     if (jobs.size >= 8) jobs.delete(jobs.keys().next().value!);
     jobs.set(token, {

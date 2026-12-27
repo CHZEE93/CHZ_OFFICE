@@ -1,3 +1,4 @@
+import { initDelegation } from "./delegation";
 import { initMentions } from "./mentions";
 import "./talk.css";
 import { team, type Agent } from "../agents/team";
@@ -47,7 +48,7 @@ function date(at: number) {
 function lastTime(a: Agent) {
   return a.messages.at(-1)?.at || 0;
 }
-export function initTalk(task: () => void, office: () => void) {
+export function initTalk(task: () => void, office: () => void, bots = false) {
   const root = document.createElement("section");
   root.id = "conversation";
   root.innerHTML = `<div class="rail">
@@ -74,7 +75,36 @@ export function initTalk(task: () => void, office: () => void) {
     box = $<HTMLTextAreaElement>("textarea"),
     form = $<HTMLFormElement>("form"),
     latest = $(".latest");
-  const mentions = initMentions(root, box);
+  const mentions = initMentions(root, box, bots);
+  let topic: Entry | undefined;
+  const blank = node($(".reader"), "div", "botWelcome");
+  blank.hidden = true;
+  if (bots) {
+    root.classList.add("bots");
+    $(".railHead h2").textContent = "협업 주제";
+    $(".allThreads").childNodes[1].textContent = "모든 협업";
+    search.placeholder = "주제 또는 발언 검색";
+    search.ariaLabel = search.placeholder;
+    initDelegation(root, box, () => {
+      topic = undefined;
+      search.value = "";
+      select(null);
+    });
+    $(".retention").textContent = "이 탭의 협업 대화만 표시";
+    feed.after(blank);
+    node(blank, "div", "cast");
+    node(blank, "h2", "", "팀원들과 대화를 시작해 보세요");
+    node(blank, "p", "", "팀장에게 위임하거나 두 명 이상을 직접 초대하세요.");
+    const start = node(blank, "button", "invitePair", "두 명 초대하기");
+    start.onclick = () => {
+      const members = team.filter((a) => a.placed && !a.busy).slice(0, 2);
+      if (members.length === 2 && !box.value.trim()) {
+        box.value = members.map((a) => "@" + a.name).join(" ") + " ";
+        mentions.input();
+      }
+      box.focus();
+    };
+  }
   let selected: Agent | null,
     shown = 0,
     day = "",
@@ -85,10 +115,67 @@ export function initTalk(task: () => void, office: () => void) {
     team
       .filter((a) => a.placed || a.messages.length > 1)
       .sort((a, b) => lastTime(b) - lastTime(a) || a.id - b.id);
+  type Topic = { question: Entry; replies: Line[] };
+  let topics: Topic[] = [];
+  function collectTopics() {
+    const groups: Topic[] = [];
+    const latestByRoom = new Map<string, Topic>();
+    for (const line of lines()) {
+      const m = line.m;
+      if (!m.room?.includes(",")) continue;
+      if (m.role === "user") {
+        const group: Topic = { question: m, replies: [] };
+        groups.push(group);
+        latestByRoom.set(m.room, group);
+      } else latestByRoom.get(m.room)?.replies.push(line);
+    }
+    return groups;
+  }
+  function showTopics(q: string) {
+    $(".railHead span").textContent = topics.length + "건";
+    for (const { question, replies } of [...topics].reverse()) {
+      if (
+        q &&
+        ![question, ...replies.map((l) => l.m)].some((m) =>
+          [m.author, m.content, m.audience].some((v) =>
+            v?.toLowerCase().includes(q),
+          ),
+        )
+      )
+        continue;
+      const row = node(list, "button", "thread subject");
+      row.setAttribute("aria-pressed", String(question === topic));
+      node(row, "b", "", question.content);
+      node(
+        row,
+        "span",
+        "snippet",
+        question.audience + " · 발언 " + replies.length + "개",
+      );
+      row.onclick = () => {
+        topic = question;
+        select(null);
+      };
+    }
+    if (!list.childElementCount)
+      node(
+        list,
+        "p",
+        "results",
+        q
+          ? "검색 결과가 없습니다."
+          : "새 협업을 시작하면 주제가 여기에 표시돼요.",
+      );
+  }
   function showList() {
     const y = list.scrollTop;
     list.replaceChildren();
     const q = search.value.trim().toLowerCase();
+    if (bots) {
+      showTopics(q);
+      list.scrollTop = y;
+      return;
+    }
     const agents = ordered();
     $(".railHead span").textContent = agents.length + "명";
     function row(a: Agent, m: Entry | undefined, index = -1) {
@@ -212,7 +299,7 @@ export function initTalk(task: () => void, office: () => void) {
     if (m.role === "assistant") portrait(item, a);
     const block = node(item, "div", "bubbleBlock");
     const meta = node(block, "div", "meta");
-    if (selected) node(meta, "b", "", sender(line));
+    if (selected || bots) node(meta, "b", "", sender(line));
     else {
       const jump = node(meta, "button", "jumpThread", sender(line));
       jump.title = a.name + " 대화에서 보기";
@@ -223,10 +310,67 @@ export function initTalk(task: () => void, office: () => void) {
     if (m.at) node(meta, "span", "", clock(m.at));
     node(block, "p", "", m.content);
   }
+  function updateBots() {
+    topics = collectTopics();
+    const visible = topics.filter((t) => !topic || t.question === topic);
+    const count = visible.reduce((n, t) => n + t.replies.length, 0);
+    const head = $(".identityChat");
+    head.replaceChildren();
+    const title = node(head, "div", "");
+    node(title, "b", "", topic?.audience || "에이전트 대화");
+    node(
+      title,
+      "small",
+      "",
+      topic
+        ? "발언 " + count + "개"
+        : "협업 " + topics.length + "건 · 발언 " + count + "개",
+    );
+    $(".allThreads span").textContent = String(topics.length);
+    $(".allThreads").setAttribute("aria-pressed", String(!topic));
+    blank.hidden = !!visible.length;
+    if (!blank.hidden) {
+      const cast = $(".cast");
+      cast.replaceChildren();
+      team
+        .filter((a) => a.placed)
+        .slice(0, 3)
+        .forEach((a) => portrait(cast, a));
+    }
+    const follow = !shown || atEnd();
+    if (shown !== visible.length + count) {
+      const oldTop = feed.scrollTop;
+      feed.replaceChildren();
+      day = "";
+      for (const t of visible) {
+        const heading = node(feed, "div", "topicLine");
+        node(
+          heading,
+          "small",
+          "",
+          date(t.question.at!) + " · " + clock(t.question.at),
+        );
+        node(heading, "b", "", t.question.content);
+        for (const reply of t.replies) {
+          day = date(reply.m.at!);
+          append(reply);
+        }
+      }
+      shown = visible.length + count;
+      if (follow) bottom();
+      else {
+        feed.scrollTop = oldTop;
+        latest.hidden = false;
+      }
+    }
+    mentions.refresh();
+    showList();
+  }
   const renderLive = liveBar($(".liveBar"), box);
   let previous: Line[] = [];
   function update() {
     if (!root.isConnected) return;
+    if (bots) return updateBots();
     const a = selected;
     renderLive(a);
     const head = $(".identityChat");
@@ -322,7 +466,7 @@ export function initTalk(task: () => void, office: () => void) {
       const target = $('[data-index="' + index + '"]');
       target.classList.add("found");
       target.scrollIntoView({ block: "center" });
-    } else if (positions.has(a)) {
+    } else if (!bots && positions.has(a)) {
       feed.scrollTop = positions.get(a)!;
       latest.hidden = atEnd();
     }
@@ -349,6 +493,11 @@ export function initTalk(task: () => void, office: () => void) {
   form.onsubmit = (e) => {
     e.preventDefault();
     if (!selected) {
+      if (bots && !$<HTMLButtonElement>("form button").disabled) {
+        topic = undefined;
+        search.value = "";
+        shown = 0;
+      }
       mentions.send();
       update();
       bottom();
@@ -368,15 +517,22 @@ export function initTalk(task: () => void, office: () => void) {
     showList();
   };
   $(".allThreads").onclick = () => {
+    topic = undefined;
     search.value = "";
     list.scrollTop = 0;
     select(null);
   };
   $(".backList").onclick = () => root.classList.add("listing");
   $(".locate").onclick = office;
-  $(".assign").onclick = task;
+  if (!bots) $(".assign").onclick = task;
   $(".exportChat").onclick = () => {
-    const text = lines()
+    const text = (
+      bots
+        ? topics
+            .filter((t) => !topic || t.question === topic)
+            .flatMap((t) => t.replies)
+        : lines()
+    )
       .map((line) => {
         const { m } = line;
         const when = m.at ? date(m.at) + " " + clock(m.at) : "";
@@ -391,15 +547,17 @@ export function initTalk(task: () => void, office: () => void) {
     link.href = URL.createObjectURL(
       new Blob(["\uFEFF", text], { type: "text/plain;charset=utf-8" }),
     );
-    link.download = selected
-      ? selected.name + "-대화.txt"
-      : "CHZ 오피스-전체 대화.txt";
+    link.download = bots
+      ? "CHZ 오피스-협업 대화.txt"
+      : selected
+        ? selected.name + "-대화.txt"
+        : "CHZ 오피스-전체 대화.txt";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
   window.addEventListener("thread-update", update);
   window.addEventListener("live-update", () => {
-    if(selected) update();
+    if (selected) update();
   });
   return {
     get current() {
@@ -408,6 +566,11 @@ export function initTalk(task: () => void, office: () => void) {
     open(a?: Agent) {
       if (root.isConnected) return;
       document.body.append(root);
+      if (bots) {
+        root.classList.add("combined");
+        select(null);
+        return;
+      }
       select(
         a ?? (selected === null ? null : (selected ?? ordered()[0] ?? team[0])),
       );

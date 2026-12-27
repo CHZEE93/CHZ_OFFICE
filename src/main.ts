@@ -8,6 +8,7 @@ import { team, states } from "./agents/team";
 import { sessions } from "./agents/live";
 import * as panel from "./ui/panel";
 import { initDesk, inOffice } from "./ui/desk";
+import "./ui/officeLight.css";
 const world = document.querySelector<HTMLElement>("#world")!,
   canvas = document.querySelector<HTMLCanvasElement>("#map")!,
   ctx = canvas.getContext("2d")!;

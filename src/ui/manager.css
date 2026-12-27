@@ -1,8 +1,8 @@
 aside .top #manage {
   font: 13px pixel;
-  background: #344464;
-  border: 1px solid #647697;
-  color: #f3f8ff;
+  background: #eef1ff;
+  border: 1px solid #e3e7f7;
+  color: #4758b0;
   margin: 0 0 12px auto;
   padding: 6px 9px;
   border-radius: 7px;
@@ -31,14 +31,14 @@ aside .top #manage {
   max-height: 94dvh;
   padding: 0;
   background: var(--base);
-  color: #eff4ff;
-  border: 2px solid #526182;
+  color: #26304c;
+  border: 2px solid #dbe1ed;
   border-radius: 16px;
   line-height: 1.4;
-  scrollbar-color: #526182 var(--base);
+  scrollbar-color: #dbe1ed var(--base);
 }
 #manager::backdrop {
-  background: #070a19ba;
+  background: #25335b55;
   backdrop-filter: blur(4px);
 }
 #manager button {
@@ -50,11 +50,11 @@ aside .top #manage {
   background: var(--plate);
 }
 #manager button:hover {
-  background: #384867;
+  background: #eef2fc;
 }
 #manager button[aria-pressed="true"] {
   border-color: var(--mint);
-  background: #244048;
+  background: #e9edff;
   box-shadow: inset 0 0 0 1px var(--mint);
 }
 #manager h2,
@@ -86,7 +86,7 @@ aside .top #manage {
 #manager .mgrHead,
 #manager .mgrFoot {
   padding: 15px 22px;
-  background: #202740;
+  background: #f8faff;
 }
 #manager .mgrHead button {
   margin-left: auto;
@@ -101,7 +101,7 @@ aside .top #manage {
 }
 #manager [role="status"] {
   flex: 1;
-  color: #ffdba8;
+  color: #8f530d;
   font: 13px Galmuri11;
 }
 .mgrBody {
@@ -113,7 +113,7 @@ aside .top #manage {
   min-width: 0;
 }
 .mgrBody .edit {
-  background: #1e253d;
+  background: #f6f8fc;
 }
 .groups,
 .picker {
@@ -124,20 +124,20 @@ aside .top #manage {
 .deptHead {
   font-size: 14px;
   justify-content: space-between;
-  color: #92dcff;
+  color: #316a96;
   gap: 2px;
 }
 .groups > div:nth-child(2) .deptHead {
-  color: #ffbc98;
+  color: #a95637;
 }
 .groups > div:nth-child(3) .deptHead {
-  color: #c7b3ff;
+  color: #7553a6;
 }
 #manager select,
 #manager input {
-  background: #141a30;
-  color: white;
-  border: 1px solid #506081;
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid #d4dceb;
   border-radius: 7px;
   font: 14px Galmuri11;
   min-width: 0;
@@ -184,7 +184,7 @@ aside .top #manage {
 }
 #manager .bench h3 {
   margin-bottom: 4px;
-  color: white;
+  color: var(--ink);
 }
 #manager .bench button {
   display: inline-grid;
@@ -205,7 +205,7 @@ aside .top #manage {
   margin-top: 5px;
 }
 #portrait {
-  background: #33425e;
+  background: #e6ecfb;
   border-radius: 50%;
   padding: 5px;
   line-height: 0;
@@ -289,7 +289,7 @@ aside .top #manage {
   outline: 2px solid var(--mint);
 }
 #manager .settings {
-  background: #1e253d;
+  background: #f6f8fc;
 }
 .profileTabs,
 .modelLine,
@@ -322,13 +322,13 @@ aside .top #manage {
 .services div {
   flex-wrap: wrap;
   padding: 6px 8px;
-  background: #141a30;
+  background: #ffffff;
   border-radius: 7px;
   font: 12px pixel;
 }
 #manager .services small {
   font-size: 11px;
-  color: #ffc997;
+  color: #a35f1c;
 }
 #manager .services small[data-ok="true"] {
   color: var(--mint);
@@ -363,9 +363,9 @@ aside .top #manage {
   width: 100%;
   height: 115px;
   resize: vertical;
-  color: white;
-  background: #141a30;
-  border: 1px solid #506081;
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid #d4dceb;
   border-radius: 8px;
   padding: 10px;
   font: 14px/1.6 Galmuri11;
@@ -394,8 +394,8 @@ aside .top #manage {
   color: #26304c;
 }
 #compose #parallel button[aria-pressed="true"] {
-  background: #244048;
-  color: #82f5d7;
+  background: #e9edff;
+  color: #3447a8;
 }
 #handoff {
   margin: 10px 0;

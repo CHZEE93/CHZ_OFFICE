@@ -5,7 +5,11 @@ import {
   session,
   stopCollaboration,
 } from "../agents/collaboration";
-export function initMentions(root: HTMLElement, box: HTMLTextAreaElement) {
+export function initMentions(
+  root: HTMLElement,
+  box: HTMLTextAreaElement,
+  bots = false,
+) {
   const form = box.form!;
   const submit = form.querySelector("button")!;
   const menu = document.createElement("div");
@@ -40,8 +44,10 @@ export function initMentions(root: HTMLElement, box: HTMLTextAreaElement) {
         "참여자끼리 답변을 공유하고 최종안을 대표실에 제출합니다.";
     if (!menu.hidden) hint.textContent = "목록에서 팀원을 선택하세요.";
     hint.classList.toggle("invalid", !!error && !!box.value && menu.hidden);
-    submit.disabled = !!error || !body;
-    submit.textContent = multi ? "협업 시작" : "전송 ↑";
+    if (bots && !multi && !session && (!error || !body))
+      hint.textContent = "@로 두 명 이상을 초대하세요. 첫 팀원이 진행합니다.";
+    submit.disabled = !!error || !body || (bots && !multi);
+    submit.textContent = multi || bots ? "협업 시작" : "전송 ↑";
     stop.hidden = !session;
     stop.disabled = !!session?.stopped;
     root.querySelector(".progress")!.textContent = session?.status || "";
@@ -122,9 +128,11 @@ export function initMentions(root: HTMLElement, box: HTMLTextAreaElement) {
     refresh,
     select(combined: boolean) {
       hide();
-      box.placeholder = combined
-        ? "@팀원 이름을 입력하거나 메시지를 보내세요"
-        : "메시지를 입력하세요";
+      box.placeholder = bots
+        ? "@팀원 @팀원 함께 논의할 주제를 입력하세요"
+        : combined
+          ? "@팀원 이름을 입력하거나 메시지를 보내세요"
+          : "메시지를 입력하세요";
       submit.textContent = "전송 ↑";
       if (combined) {
         box.disabled = false;

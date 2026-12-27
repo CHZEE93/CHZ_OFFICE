@@ -19,25 +19,25 @@ body.talking :is(aside, #drawer) {
   overflow: hidden;
   display: grid;
   grid-template-columns: clamp(268px, 24vw, 358px) minmax(0, 1fr);
-  color: #f4f7ff;
-  background: #171c31;
-  box-shadow: 0 6px 24px #080c1980;
+  color: #28334d;
+  background: #ffffff;
+  box-shadow: 0 6px 24px #3f53740b;
   font:
     14px/1.45 "Malgun Gothic",
     sans-serif;
 }
 #conversation button {
-  font: 13px pixel;
+  font: 600 13px system-ui;
   float: none;
 }
 #conversation :is(input, textarea) {
   font:
     14px/1.45 "Malgun Gothic",
     sans-serif;
-  color: #f3f7ff;
+  color: #28334d;
 }
 #conversation :is(input, textarea)::placeholder {
-  color: #97a7c8;
+  color: #768398;
 }
 #conversation :focus-visible {
   outline: 2px solid var(--mint);
@@ -51,7 +51,7 @@ body.talking :is(aside, #drawer) {
   flex-direction: column;
 }
 .rail {
-  background: #202740;
+  background: #fafbfe;
   border-right: 1px solid var(--line);
 }
 .railHead,
@@ -76,27 +76,27 @@ body.talking :is(aside, #drawer) {
 .kind,
 .unread {
   font-size: 12px;
-  background: #30405a;
+  background: #e7edff;
   padding: 1px 7px;
   border-radius: 6px;
-  color: #aeebff;
+  color: #5166ab;
 }
 .rail input {
   flex: none;
   width: auto;
   margin: 0 12px 8px;
-  background: #141a30;
+  background: #ffffff;
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 9px 12px;
-  color-scheme: dark;
+  color-scheme: light;
 }
 .threads,
 .timeline {
   flex: 1;
   overflow: auto;
   min-height: 0;
-  scrollbar-color: #54688a transparent;
+  scrollbar-color: #cdd6e6 transparent;
   overscroll-behavior: contain;
 }
 .threads {
@@ -115,23 +115,23 @@ body.talking :is(aside, #drawer) {
   color: inherit;
 }
 .thread:hover {
-  background: #2a3450;
+  background: #f1f4fb;
 }
 .thread[aria-pressed="true"] {
-  background: #254451;
-  border-color: #56baaf !important;
+  background: #e8edff;
+  border-color: #d8e1fc !important;
 }
 .face {
   flex: none;
   width: 35px;
   height: 38px;
   padding: 2px 4px;
-  background: #374669;
+  background: #eaf0fb;
   border-radius: 13px;
   image-rendering: auto;
 }
 .thread[aria-pressed="true"] .face {
-  background: #477271;
+  background: #ffffff;
 }
 .summaryLine,
 .identityChat > div {
@@ -151,7 +151,7 @@ body.talking :is(aside, #drawer) {
   display: block;
 }
 .threadName b {
-  font-weight: 400;
+  font-weight: 600;
   font-size: 14px;
 }
 .stamp,
@@ -162,7 +162,7 @@ body.talking :is(aside, #drawer) {
   flex: none;
 }
 .busy {
-  color: #ffcd83;
+  color: #8b560c;
 }
 .busy + .stamp {
   display: none;
@@ -170,11 +170,11 @@ body.talking :is(aside, #drawer) {
 .snippet {
   font: 13px/1.3 system-ui;
   margin-top: 3px;
-  color: #b9c8e3;
+  color: #647189;
 }
 .unread {
   background: var(--mint);
-  color: #112838;
+  color: #ffffff;
 }
 .results,
 .retention {
@@ -186,7 +186,7 @@ body.talking :is(aside, #drawer) {
   border-top: 1px solid var(--line);
 }
 .readerHead {
-  background: #202740;
+  background: #fafbfe;
   padding: 10px 20px;
   border-bottom: 1px solid var(--line);
   min-width: 0;
@@ -197,18 +197,18 @@ body.talking :is(aside, #drawer) {
   gap: 13px;
 }
 .identityChat b {
-  font: 15px pixel;
+  font: bold 15px system-ui;
 }
 .identityChat small {
-  color: #a8c3e5;
+  color: #62718a;
   margin-top: 4px;
 }
 .assign,
 .backList,
 .latest {
   color: var(--mint);
-  background: #293951;
-  border: 1px solid #456477;
+  background: #eef1ff;
+  border: 1px solid #dfe5fc;
   border-radius: 8px;
   padding: 9px 12px;
 }
@@ -243,13 +243,13 @@ body.talking :is(aside, #drawer) {
 }
 .meta {
   font-size: 12px;
-  color: #9dadcb;
+  color: #707c92;
   gap: 8px;
   flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
 .meta b {
-  color: #dce6fc;
+  color: #2b3550;
   font-size: 13px;
 }
 .user .meta {
@@ -258,8 +258,8 @@ body.talking :is(aside, #drawer) {
 .entry p {
   margin: 3px 0 0;
   padding: 8px 12px;
-  background: #29334f;
-  border: 1px solid #394867;
+  background: #f3f5fa;
+  border: 1px solid #f3f5fa;
   border-radius: 3px 15px 15px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -268,9 +268,9 @@ body.talking :is(aside, #drawer) {
 }
 .entry.user p {
   border-radius: 15px 3px 15px 15px;
-  background: #23504f;
-  border-color: #35716b;
-  color: #e5fff9;
+  background: #e6edff;
+  border-color: #e6edff;
+  color: #263763;
 }
 .entry.found p {
   outline: 2px solid #ffce7a;
@@ -288,7 +288,7 @@ body.talking :is(aside, #drawer) {
   content: "";
   flex: 1;
   height: 1px;
-  background: #313d58;
+  background: #edf0f6;
 }
 .writeArea {
   position: relative;
@@ -304,14 +304,14 @@ body.talking :is(aside, #drawer) {
 }
 .progress {
   font-size: 13px;
-  color: #ffcf88;
+  color: #916021;
   margin-block: 8px;
 }
 .writeArea form {
-  background: #242e49;
+  background: #ffffff;
   align-items: flex-end;
   padding: 7px;
-  border: 1px solid #536484;
+  border: 1px solid #ced6e8;
   border-radius: 14px;
 }
 .writeArea form:focus-within {
@@ -336,10 +336,10 @@ body.talking :is(aside, #drawer) {
   justify-content: space-between;
   margin-top: 8px;
   font-size: 12px;
-  color: #a6b5d2;
+  color: #65718c;
 }
 #conversation .locate {
-  color: #abc9e8;
+  color: #5263a0;
   font: 13px system-ui;
 }
 @media (max-width: 1024px) {
@@ -456,9 +456,9 @@ body.talking :is(aside, #drawer) {
   margin: 0 10px 5px;
   padding: 10px 12px;
   border-radius: 9px;
-  background: #2b3652;
-  color: #dce7ff;
-  border: 1px solid #455573;
+  background: #f3f5fc;
+  color: #435073;
+  border: 1px solid #e6eaf3;
 }
 .allThreads span {
   margin-left: auto;
@@ -466,9 +466,9 @@ body.talking :is(aside, #drawer) {
   color: var(--soft);
 }
 #conversation .allThreads[aria-pressed="true"] {
-  background: #254451;
+  background: #e8edff;
   color: var(--mint);
-  border-color: #56baaf;
+  border-color: #d8e1fc;
 }
 #conversation .jumpThread {
   display: inline;
@@ -498,12 +498,12 @@ body.talking :is(aside, #drawer) {
   align-items: center;
   gap: 10px;
   font: 12px/1.5 system-ui;
-  color: #bdd1e9;
+  color: #647189;
   margin: 0 0 7px;
 }
 #conversation .roomControls button {
   font: 12px pixel;
-  background: #2c4059;
+  background: #ecf1ff;
   color: var(--mint);
   padding: 6px 9px;
   border-radius: 6px;
@@ -511,23 +511,23 @@ body.talking :is(aside, #drawer) {
 }
 #conversation .roomControls button:last-child {
   margin-left: auto;
-  background: #533442;
-  color: #ffbcc2;
+  background: #ffeded;
+  color: #ac3b48;
 }
 .roomControls .invalid {
-  color: #ffbaa9;
+  color: #af3e39;
 }
 #conversation .mentionMenu {
   position: absolute;
   bottom: 100%;
   width: min(310px, 85%);
   max-height: min(260px, 35dvh);
-  background: #252e47;
-  border: 1px solid #557298;
+  background: #ffffff;
+  border: 1px solid #e2e8f5;
   border-radius: 12px;
   overflow: auto;
   padding: 5px;
-  box-shadow: 0 8px 24px #090e20aa;
+  box-shadow: 0 8px 24px #2533581f;
   z-index: 3;
 }
 #conversation .mentionMenu button {
@@ -538,16 +538,16 @@ body.talking :is(aside, #drawer) {
   padding: 10px;
   width: 100%;
   border-radius: 7px;
-  color: #ecf2ff;
+  color: #2b3550;
 }
 #conversation .mentionMenu button.active,
 #conversation .mentionMenu button:hover {
-  background: #315065;
+  background: #e9edff;
   color: var(--mint);
 }
 .mentionMenu small {
   font: 12px system-ui;
-  color: #c5d5eb;
+  color: #647189;
 }
 #conversation.combined .writeArea form button {
   white-space: nowrap;
@@ -563,5 +563,136 @@ body.talking :is(aside, #drawer) {
   .roomControls span {
     overflow: auto;
     max-height: 50px;
+  }
+}
+#conversation .railHead h2,
+#conversation .identityChat b {
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+}
+#conversation .railHead span {
+  margin-left: auto;
+}
+#conversation .readerHead {
+  background: #fff;
+  min-height: 65px;
+}
+#conversation .writeArea form {
+  box-shadow: 0 4px 14px #2735790a;
+}
+#conversation .face {
+  border-radius: 50%;
+  image-rendering: pixelated;
+}
+#conversation .entry.assistant p {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  line-height: 1.65;
+}
+#conversation .entry.user p {
+  border-radius: 16px 4px 16px 16px;
+}
+#conversation .bubbleBlock {
+  max-width: min(88%, 800px);
+}
+#conversation .thread.subject {
+  display: block;
+  padding: 12px;
+}
+.subject b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.subject .snippet {
+  font-size: 12px;
+  margin-top: 6px;
+}
+#conversation.bots .timeline:empty {
+  display: none;
+}
+.botWelcome {
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  overflow: auto;
+}
+.botWelcome h2 {
+  margin: 15px 0 7px;
+  font-size: 20px;
+}
+.botWelcome p {
+  color: var(--soft);
+  margin: 0 0 16px;
+  line-height: 1.7;
+}
+#conversation .invitePair {
+  margin: auto;
+  padding: 10px 17px;
+  color: #4156a9;
+  background: #ebefff;
+  border-radius: 12px;
+}
+.cast .face {
+  width: 55px;
+  height: 55px;
+  margin: 0 -3px;
+  border: 3px solid white;
+  background: #ddf3ff;
+}
+.cast .face:nth-child(2) {
+  background: #ffead7;
+}
+.cast .face:nth-child(3) {
+  background: #ede6ff;
+}
+.topicLine {
+  background: #f4f6fd;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 6px 0 18px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.topicLine small {
+  color: var(--soft);
+  display: block;
+  margin-bottom: 5px;
+}
+.bots .entry {
+  margin-bottom: 18px;
+}
+.bots .kind {
+  color: #495a97;
+  background: #eaf0ff;
+}
+.bots .readerHead .exportChat {
+  margin-left: auto;
+}
+#conversation.bots .meta b {
+  font-size: 14px;
+}
+.bots .reader {
+  background: #fff;
+}
+#conversation .writeArea {
+  padding-bottom: 14px;
+}
+@media (max-width: 680px) {
+  .botWelcome {
+    padding: 12px;
+  }
+  .botWelcome h2 {
+    font-size: 16px;
+  }
+  .botWelcome p {
+    font-size: 13px;
+  }
+  #conversation .readerHead {
+    min-height: 56px;
   }
 }

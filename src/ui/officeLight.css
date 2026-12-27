@@ -1,0 +1,416 @@
+:root {
+  --ui: "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+  --side: clamp(300px, 24vw, 386px);
+}
+body {
+  background:
+    radial-gradient(circle, #dce5f2 0.85px, transparent 1px) 0 0/18px 18px,
+    linear-gradient(125deg, #f4faff, #f8f8ff 60%, #f6f8ff);
+}
+header {
+  height: 64px;
+  padding-inline: 1.6vw;
+}
+header .brand {
+  color: #36427a !important;
+}
+.brand span {
+  font: 12px var(--ui);
+  border: 0;
+  background: #e7f8ef;
+  border-radius: 16px;
+  padding: 5px 10px;
+  color: #277052;
+}
+.brand i,
+.roster i {
+  border: 0;
+  width: 7px;
+  height: 7px;
+  background: #46bc91;
+}
+#views {
+  gap: 4px;
+}
+#views button,
+.tools button {
+  border: 0;
+  background: transparent;
+  font: 600 14px var(--ui);
+  gap: 7px;
+}
+#views button {
+  padding: 10px 15px;
+  border-radius: 10px;
+}
+#views button[aria-pressed="true"] {
+  color: #4052af !important;
+  background: #e9edff !important;
+}
+#views button:hover,
+.tools button:hover {
+  background: #f4f6fc;
+}
+#views svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#views span {
+  border-radius: 8px;
+}
+.clock {
+  font: 600 14px var(--ui);
+}
+.tools button {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+}
+#world {
+  filter: drop-shadow(0 8px 9px #35366820);
+}
+#world.three {
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+}
+main:has(.three) {
+  inset: 69px calc(var(--side) + 2.5vw) 69px 0.7vw;
+}
+#voxel {
+  display: block;
+}
+#voxel[hidden] {
+  display: none;
+}
+.three .tag {
+  font-size: clamp(10px, 1.12cqw, 15px);
+  border-width: 1.5px;
+}
+.three .tag[data-pose="rest"] {
+  max-width: none;
+}
+#world.three .dept {
+  font-size: clamp(11px, 1.25cqw, 16px);
+  border: 1.5px solid #3e435e;
+}
+footer.box,
+aside.box,
+#drawer,
+#conversation,
+dialog.box,
+#workspace article {
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 22px #42527c0b;
+  border-radius: 18px;
+}
+footer.box {
+  bottom: 12px;
+  padding: 8px 12px;
+  font-family: var(--ui);
+}
+#camera button,
+#dimension,
+kbd {
+  background: #f5f7fd;
+  color: #4f5b78;
+  border: 1px solid #e2e7f3;
+  border-radius: 7px;
+  box-shadow: none;
+  font-family: var(--ui);
+}
+#dimension {
+  background: #e7edff;
+  color: #4054ab;
+  font-weight: 600;
+}
+aside.box {
+  top: 80px;
+  bottom: 16px;
+  right: 1.45vw;
+  padding: 18px;
+  font: 14px var(--ui);
+}
+aside .top h2,
+#workspace h2 {
+  color: #283550;
+  font: 700 18px var(--ui);
+  margin: 0;
+}
+aside > .top {
+  margin-bottom: 16px;
+}
+aside .top #manage {
+  font: 600 12px var(--ui);
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+}
+aside button,
+aside .filters button,
+.roster button,
+aside .taskbar button,
+aside .top button,
+#liveOpen,
+.liveBar button {
+  font: 600 13px var(--ui);
+}
+aside .filters {
+  background: #f4f6fb;
+  border-radius: 10px;
+  padding: 4px;
+  gap: 2px;
+}
+.filters button {
+  background: none;
+  border-radius: 7px;
+}
+.filters button[aria-pressed="true"] {
+  background: #d6eefe;
+  color: #285d87;
+}
+.filters button:nth-child(2)[aria-pressed="true"] {
+  background: #ffe7dc;
+  color: #934b30;
+}
+.filters button:nth-child(3)[aria-pressed="true"] {
+  background: #e9e1fd;
+  color: #684495;
+}
+.roster button {
+  background: white;
+  border: 1px solid #edf0f6;
+  align-items: center;
+  min-height: 50px;
+}
+.roster button b {
+  font-size: 14px;
+}
+.roster canvas {
+  background: #e7f2ff;
+}
+.roster button:nth-child(3n + 2) canvas {
+  background: #ffeedf;
+}
+.roster button:nth-child(3n) canvas {
+  background: #eae6fc;
+}
+.roster span {
+  font: 12px var(--ui);
+  color: #52637c;
+}
+.roster small,
+.logs small,
+details small,
+#hint {
+  font: 12px var(--ui);
+}
+#liveOpen {
+  color: #4658a6;
+  background: #eef2ff;
+  padding: 10px;
+  border-radius: 10px;
+}
+.taskbar #pending {
+  color: #866230;
+}
+aside .taskbar button {
+  border-radius: 10px;
+}
+nav {
+  gap: 15px;
+  border-width: 1px;
+}
+aside nav button {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--soft);
+  padding: 0 7px;
+}
+aside nav button[aria-pressed="true"] {
+  background: transparent !important;
+  color: #4757ae !important;
+  border-color: currentColor !important;
+}
+.logs,
+.library,
+.messages p,
+.chat input,
+#workspace article,
+#workspace p {
+  font: 14px/1.6 var(--ui);
+}
+.logs div {
+  padding: 12px 2px;
+  border-width: 1px;
+}
+.logs b,
+.library summary {
+  font: 600 13px var(--ui);
+}
+.logs p {
+  color: #535e75;
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.chat {
+  margin: 0;
+}
+.chat .top {
+  gap: 4px;
+}
+.chat .top button {
+  font: 20px var(--ui);
+}
+.messages {
+  border: 0;
+  border-radius: 12px;
+  background: #f8f9fc;
+  padding: 11px;
+  height: clamp(132px, 26dvh, 360px);
+}
+.messages p {
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.messages .user {
+  background: #e5edff;
+}
+.chat form {
+  border: 1px solid #d9e0ee;
+  padding: 4px;
+  border-radius: 11px;
+}
+.chat input {
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 5px;
+}
+.chat form:focus-within {
+  border-color: var(--mint);
+}
+.chat form button {
+  border-radius: 8px;
+  padding: 6px 10px;
+  border: 0;
+}
+.liveBar button[aria-pressed="true"] {
+  background: #dcf6ef;
+  color: #1e6758;
+}
+.liveBar button.liveEdit[aria-pressed="true"] {
+  background: #fee5ce;
+  color: #814316;
+}
+#workspace pre {
+  font: 13px/1.5 monospace;
+}
+dialog.box {
+  color: var(--ink);
+  background: white;
+}
+dialog::backdrop {
+  background: #3041704d;
+  backdrop-filter: blur(3px);
+}
+#manager,
+#compose,
+#liveGroup {
+  font-family: var(--ui);
+}
+#manager .services small[data-ok="true"] {
+  color: #207762;
+}
+button:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+}
+@media (max-width: 1200px) {
+  #views button {
+    padding: 9px 10px;
+  }
+  #views svg {
+    display: none;
+  }
+  .brand span {
+    display: none;
+  }
+  footer.box {
+    font-size: 0;
+  }
+  footer.box :is(kbd, em, svg) {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  header {
+    height: 100px;
+    top: 0;
+    padding: 6px 12px 0;
+  }
+  #views {
+    width: 100%;
+    justify-content: center;
+    gap: 1px;
+    bottom: 6px;
+  }
+  #views button {
+    font-size: clamp(11px, 3.3vw, 14px);
+    padding: 8px 2.1vw;
+    gap: 3px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  aside.box {
+    top: 103px;
+    right: 2vw;
+    bottom: 7px;
+    padding: 13px;
+  }
+  main:has(.three) {
+    inset: 104px 0 60px;
+  }
+  #world.three {
+    width: max(100vw, min(980px, calc((100dvh - 164px) * 1.48)));
+  }
+  #drawer {
+    top: 106px;
+    right: 9px;
+    font: 600 13px var(--ui);
+  }
+  footer.box {
+    bottom: 7px;
+    padding: 7px;
+    gap: 3px;
+  }
+  #camera button,
+  #dimension {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 680px) {
+  #conversation {
+    border-radius: 0;
+  }
+  #views span {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  main:has(.three) {
+    bottom: 51px;
+  }
+  #world.three {
+    min-width: 0;
+    width: 100%;
+  }
+}

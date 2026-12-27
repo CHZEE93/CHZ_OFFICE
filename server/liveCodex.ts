@@ -123,7 +123,15 @@ export class LiveCodex {
     this.release();
     if (this.child) this.timeout = setTimeout(() => this.close(), 30 * 60_000);
   }
-  run(request: string, text: string, model: string, instructions: string) {
+  private schema?: object;
+  run(
+    request: string,
+    text: string,
+    model: string,
+    instructions: string,
+    schema?: object,
+  ) {
+    this.schema = schema;
     clearTimeout(this.timeout);
     this.controller = new AbortController();
     this.report = undefined;
@@ -300,6 +308,7 @@ export class LiveCodex {
     this.rpc("turn/start", {
       threadId: this.thread,
       input: [{ type: "text", text }],
+      ...(this.schema ? { outputSchema: this.schema } : {}),
     });
   }
   private async tool(

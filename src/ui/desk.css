@@ -1,32 +1,32 @@
 @import "../style.css";
 :root {
-  --mint: #65edd0;
-  --base: #191e34;
-  --plate: #262e48;
-  --line: #424d6c;
-  --soft: #b5c2dd;
+  --mint: #5261bf;
+  --base: #ffffff;
+  --plate: #f5f7fc;
+  --line: #e0e5ef;
+  --soft: #617089;
 }
 body {
   background:
-    radial-gradient(#2c3653 1px, transparent 1px) 0 0/18px 18px,
-    #131829;
+    radial-gradient(#dce3f1 1px, transparent 1px) 0 0/18px 18px,
+    #f7f9fe;
 }
 header {
   inset: 0 0 auto;
   height: 69px;
   padding: 0 2.2vw;
   background: var(--base);
-  border-bottom: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 header .box,
 footer.box,
 aside.box,
 #drawer {
-  color: #f2f5ff;
+  color: #2c3652;
   background: var(--base);
   border: 2px solid var(--line);
   border-radius: 6px;
-  box-shadow: 0 3px #0e1426;
+  box-shadow: 0 3px #455d890b;
 }
 header .brand,
 header .clock {
@@ -38,7 +38,7 @@ header .clock {
   color: var(--mint) !important;
 }
 .brand span {
-  color: #e3eaff;
+  color: #57736c;
   border-color: var(--line);
 }
 #views,
@@ -62,14 +62,14 @@ header .clock {
   gap: 8px;
   border: 2px solid var(--line);
   padding: 10px 16px;
-  color: #e8edff;
+  color: #53627a;
   background: var(--plate);
   border-radius: 5px;
   font-size: 15px;
   white-space: nowrap;
 }
 #views span {
-  background: #121931;
+  background: #e9edff;
   color: var(--mint);
   padding: 1px 5px;
   border-radius: 3px;
@@ -80,22 +80,22 @@ button.primary,
 nav button[aria-pressed="true"],
 form button:not([type="button"]) {
   background: var(--mint) !important;
-  color: #102638 !important;
-  border-color: #72dfd0 !important;
-  box-shadow: inset 0 -3px #39bfa5;
+  color: #ffffff !important;
+  border-color: #5663cb !important;
+  box-shadow: none;
 }
 button:hover {
-  filter: brightness(1.14);
+  filter: brightness(.97);
 }
 footer.box {
   font-size: 13px;
-  color: #cfdafa;
+  color: #65718a;
 }
 kbd {
-  color: white;
-  border-color: #7a8ba9;
-  background: #303c5d;
-  box-shadow: inset 0 -2px #161e36;
+  color: var(--ink);
+  border-color: #dfe4ef;
+  background: #f6f8fd;
+  box-shadow: inset 0 -2px #e8edf7;
 }
 em {
   background: var(--line);
@@ -133,7 +133,7 @@ aside h2,
 }
 aside h2 small,
 nav span {
-  background: #141b31;
+  background: #edf0ff;
   color: var(--mint);
 }
 .roster button,
@@ -144,7 +144,7 @@ nav button {
 .roster button:hover,
 summary:hover,
 label:hover {
-  background: #374466;
+  background: #edf1fb;
 }
 .roster small,
 .logs small,
@@ -178,12 +178,12 @@ details {
 .taskbar #pending {
   background: none;
   border: 0;
-  color: #ffcf84;
+  color: #825628;
   padding: 0;
 }
 .messages {
   color: var(--ink);
-  background: #11172a;
+  background: #f6f8fd;
   border: 1px solid var(--line);
   border-radius: 4px;
 }
@@ -194,7 +194,7 @@ form input {
   position: absolute;
   inset: 88px calc(var(--side) + 4vw) 21px 2.2vw;
   overflow: auto;
-  color: white;
+  color: var(--ink);
   user-select: text;
   overflow-wrap: anywhere;
 }
@@ -233,7 +233,7 @@ form input {
 }
 .meter {
   height: 10px;
-  background: #11172a;
+  background: #f6f8fd;
   margin: 12px 0;
 }
 .meter div {
@@ -341,8 +341,8 @@ form input {
 .filters button {
   flex: 1;
   padding: 7px 0;
-  background: #303b59;
-  color: #c6d2e7;
+  background: #f4f6fb;
+  color: #61718d;
   font-size: 13px;
   border-radius: 4px;
 }
@@ -377,8 +377,8 @@ aside:has(.chat:not([hidden])) .filters {
   margin: 4px 0 10px;
 }
 #compose #coding[aria-pressed="true"] {
-  background: #234955;
-  color: #81f9d0;
+  background: #dbf6f0;
+  color: #156958;
 }
 #workspace pre {
   white-space: pre-wrap;
@@ -387,8 +387,8 @@ aside:has(.chat:not([hidden])) .filters {
   overflow: auto;
   text-align: left;
   padding: 12px;
-  background: #141a30;
-  color: #ddedff;
+  background: #f7f9fd;
+  color: #26304c;
   border-radius: 8px;
 }
 #workspace details {

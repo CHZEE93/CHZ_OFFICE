@@ -23,8 +23,21 @@ export class Agent extends Actor {
   }
   state = 0;
   reserved = false;
+  candidate = false;
+  delegation = "";
+  delegate(stage: string) {
+    if (stage && !this.delegation) {
+      clearTimeout(this.resetTimer);
+      this.leave();
+      this.go(this.goal[0], this.goal[1] + 20);
+      this.state = 1;
+    } else if (!stage && this.delegation) this.returnHome();
+    this.delegation = stage;
+    this.progress = stage;
+  }
   turn?: Turn;
   get status() {
+    if (this.delegation) return this.delegation;
     if (sessions[this.id].running) return "Codex 작업 중";
     return this.reserved && !this.turn ? "협업 대기" : states[this.state];
   }
@@ -104,7 +117,13 @@ export class Agent extends Actor {
     this.state = 4;
   }
   get busy() {
-    return this.reserved || this.state === 1 || this.state === 2;
+    return (
+      this.candidate ||
+      !!this.delegation ||
+      this.reserved ||
+      this.state === 1 ||
+      this.state === 2
+    );
   }
   set(state: number, detail: string) {
     this.state = state;
@@ -155,7 +174,7 @@ export class Agent extends Actor {
     this.x = this.goal[0];
     this.y = this.goal[1];
     this.pose = "work";
-    if (sessions[this.id].running) {
+    if (this.delegation || sessions[this.id].running) {
       this.state = 2;
       return;
     }

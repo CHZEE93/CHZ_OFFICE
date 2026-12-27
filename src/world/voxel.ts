@@ -17,7 +17,9 @@ export function createView(
     alpha: true,
     antialias: true,
   });
-  renderer.setSize(1260, 800, false);
+  let width = 0,
+    height = 0;
+  renderer.setPixelRatio(Math.min(1.5, Math.max(1.2, window.devicePixelRatio)));
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-600, 600, 381, -381, 1, 4000);
   const geometry = new T.BoxGeometry(),
@@ -72,7 +74,8 @@ export function createView(
   renderer.shadowMap.needsUpdate = true;
   const ray = new T.Raycaster(),
     plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
-  let yaw = 16,
+  const initialYaw = 8;
+  let yaw = initialYaw,
     zoom = 1;
   const me = actors[actors.length - 1];
   const marker = new T.Vector3();
@@ -82,15 +85,26 @@ export function createView(
     el.style.top = 50 - marker.y * 50 + "%";
   }
   function draw(time: number) {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    const aspect = w / h;
+    if (w !== width || h !== height) {
+      width = w;
+      height = h;
+      renderer.setSize(w, h, false);
+      camera.top = 600 / aspect;
+      camera.bottom = -camera.top;
+    }
     const angle = (yaw * Math.PI) / 180,
-      pitch = 0.7;
+      pitch = T.MathUtils.clamp(1.53 - aspect * 0.45, 0.57, 0.94);
     const size = Math.max(
-      1012 * Math.cos(angle) + 570 * Math.abs(Math.sin(angle)) + 30,
+      1004 * Math.cos(angle) + 566 * Math.abs(Math.sin(angle)) + 16,
       (Math.sin(pitch) *
-        (570 * Math.cos(angle) + 1012 * Math.abs(Math.sin(angle))) +
-        Math.cos(pitch) * 150 +
-        44) *
-        1.575,
+        (566 * Math.cos(angle) + 1004 * Math.abs(Math.sin(angle))) +
+        Math.cos(pitch) * 146 +
+        22) *
+        aspect,
     );
     camera.zoom = (1200 * zoom) / size;
     camera.updateProjectionMatrix();
@@ -137,7 +151,7 @@ export function createView(
     },
     reset() {
       zoom = 1;
-      yaw = 16;
+      yaw = initialYaw;
     },
     pick(x: number, y: number) {
       ray.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), camera);

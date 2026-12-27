@@ -19,6 +19,7 @@ const scheduled: {
 }[] = [];
 let view = "office";
 let talk: ReturnType<typeof initTalk>;
+let bots: ReturnType<typeof initTalk>;
 export const inOffice = () => view === "office";
 function node(parent: HTMLElement, tag: string, text: string, cls = "") {
   const el = document.createElement(tag);
@@ -39,13 +40,16 @@ function action(
 function change(next: string) {
   const previous = view;
   view = next;
-  const chatting = view === "talk";
+  const chatting = view === "talk" || view === "botChat";
+  if (view !== "botChat") bots.close();
+  if (view !== "talk") talk.close();
   document.body.classList.toggle("talking", chatting);
   if (chatting) {
     const active = panel.active;
     if (active) panel.close();
-    talk.open(active);
-  } else talk.close();
+    if (view === "botChat") bots.open();
+    else talk.open(active);
+  }
   document
     .querySelectorAll("#views button")
     .forEach((b) => b.setAttribute("aria-pressed", String(b.id === view)));
@@ -253,7 +257,7 @@ function render() {
   const waiting = records.filter((r) => r.status === "승인 대기");
   $("#review span").textContent = String(waiting.length);
   $("#pending").textContent = "승인 대기 " + waiting.length + "건  ›";
-  if (inOffice() || view === "talk") return;
+  if (inOffice() || view === "talk" || view === "botChat") return;
   workspace.replaceChildren();
   if (view === "review") {
     node(workspace, "h2", "대표실");
@@ -464,6 +468,11 @@ function card(r: RecordItem) {
     });
 }
 export function initDesk(stop: () => void) {
+  bots = initTalk(
+    () => compose(),
+    () => change("office"),
+    true,
+  );
   talk = initTalk(
     () => compose(),
     () => change("office"),

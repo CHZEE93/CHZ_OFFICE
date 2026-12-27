@@ -1,0 +1,108 @@
+.delegateForm {
+  max-width: 94vw;
+  max-height: 94dvh;
+  width: min(460px, 94vw);
+  padding: 24px;
+  color: #273451;
+  background: white;
+  border: 1px solid #e3e8f3;
+  border-radius: 20px;
+  box-shadow: 0 18px 60px #24365a22;
+  font: 14px/1.55 system-ui;
+}
+.delegateForm::backdrop {
+  background: #202b484d;
+}
+.delegateForm h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.delegateForm p,
+.delegateForm small {
+  font-size: 13px;
+  color: #5d6e88;
+  display: block;
+}
+.delegateForm label {
+  border: none;
+  padding: 0;
+  text-align: left;
+  outline: none;
+  background: transparent;
+  display: block;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+.delegateForm select,
+.delegateForm textarea {
+  display: block;
+  width: 100%;
+  background: #f8faff;
+  color: inherit;
+  border: 1px solid #dbe2f0;
+  border-radius: 9px;
+  margin-top: 5px;
+  padding: 10px;
+  font: 14px/1.5 system-ui;
+  resize: vertical;
+}
+.delegateForm form {
+  display: block;
+}
+.delegateForm p {
+  font-family: inherit;
+  word-break: keep-all;
+}
+.delegateForm label input {
+  position: static;
+  width: 16px;
+  height: 16px;
+  opacity: 1;
+  vertical-align: middle;
+  accent-color: #6359ce;
+}
+.delegateForm .actions,
+.missionBar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+}
+.delegateForm button,
+.missionBar button {
+  border: 0;
+  border-radius: 9px;
+  background: #eef2fb;
+  color: #425573;
+  font: 600 14px system-ui;
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+.delegateForm button.primary,
+#conversation.bots .assign {
+  background: #6359ce;
+  color: white;
+  font: 600 13px system-ui;
+  white-space: nowrap;
+  border-radius: 10px;
+  padding: 10px 13px;
+}
+.missionBar:not([hidden]) {
+  justify-content: space-between;
+  padding: 9px 18px;
+  color: #5447a6;
+  background: #f3f2ff;
+  font: 600 13px/1.6 system-ui;
+}
+.missionBar button {
+  font-size: 12px;
+  background: white;
+  color: #a03654;
+  padding: 6px 10px;
+}
+@media (max-width: 500px) {
+  #conversation.bots .assign {
+    padding: 8px;
+    font-size: 12px;
+  }
+}

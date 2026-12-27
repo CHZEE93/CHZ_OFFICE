@@ -1,3 +1,4 @@
+import { delegations } from "./delegation";
 import { targets, codeJob, testJob, JobError } from "./worktree";
 import { invoke, probe } from "./cli";
 import { LiveCodex } from "./liveCodex";
@@ -8,6 +9,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 export function chat(env: Record<string, string>) {
   const profiles = souls();
   const running = new Set<number>();
+  const delegate = delegations(running, (id) => profiles.read(id));
   const sessions = new Map<string, LiveCodex>();
   return async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader("Content-Type", "application/json");
@@ -35,6 +37,7 @@ export function chat(env: Record<string, string>) {
         if (body.length > 180000) throw Error();
       }
       const data = JSON.parse(body);
+      if (req.url === "/delegation") return delegate(data, send);
       if (req.url === "/live") {
         const { id, token, request, action, member, text } = data;
         if (

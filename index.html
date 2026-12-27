@@ -13,10 +13,33 @@
         >
       </div>
       <div id="views">
-        <button id="office" aria-pressed="true">오피스</button
-        ><button id="talk">대화</button
-        ><button id="review">대표실 <span>0</span></button
-        ><button id="stats">대시보드</button>
+        <button id="office" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 20h18M5 20V4h10v16M15 10h5v10M8 8h1m3 0h.1M8 12h1m3 0h.1M9 20v-4h2v4"
+            /></svg
+          >오피스</button
+        ><button id="botChat">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 6V3h2M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2M8 11v2m8-2v2M10 16h4"
+            /></svg
+          >채팅모드</button
+        ><button id="talk">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21 11a9 8 0 0 1-9 8H8l-5 2 1-6a9 8 0 1 1 17-4M8 10h8m-8 4h5"
+            /></svg
+          >메시지</button
+        ><button id="review">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16v13H4zM9 7V4h6v3M4 12h16M11 12v2h2v-2" /></svg
+          >대표실 <span>0</span></button
+        ><button id="stats">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20V10h4v10zM10 20V4h4v16zM16 20V8h4v12z" /></svg
+          >대시보드
+        </button>
       </div>
       <div class="tools">
         <div class="box clock"><b>☀</b><time></time></div>
@@ -81,7 +104,8 @@
         확대·축소해요. 확대하면 카메라가 나를 따라갑니다.
       </p>
       <p>
-        대화 탭의 전체 대화에서 모든 팀원의 메시지를 시간순으로 볼 수 있어요.
+        채팅모드에서 @로 두 명 이상을 불러 협업하고 주제별 발언을 볼 수 있어요.
+        메시지 탭의 전체 대화에서 모든 팀원의 메시지를 시간순으로 볼 수 있어요.
         이름을 누르면 해당 대화로 이동합니다. Enter로 전송하고 Shift+Enter로
         줄을 바꿉니다. 대화 내역은 이 탭에서 새로고침해도 유지됩니다.
       </p>

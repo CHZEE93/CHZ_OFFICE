@@ -6,7 +6,7 @@ async function post(path: string, body: object = {}) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(path === "connections" ? 25000 : 15000),
   });
   if (!response.ok) throw Error();
   return response.json();
@@ -23,11 +23,18 @@ export function connections(root: HTMLElement) {
   function showStatus() {
     for (const key of ["codex", "claude", "agy", "api"] as const) {
       const tag = $('[data-service="' + key + '"]');
-      tag.textContent = statuses[key] || "확인 중…";
+      const status = statuses[key];
+      tag.textContent =
+        status === "로그아웃" || status === "로그인 만료"
+          ? "설치됨 · " + status
+          : status || "확인 중…";
       tag.dataset.ok = String(
         ["로그인됨", "키 설정됨"].includes(tag.textContent),
       );
     }
+    $("#loginHelp").hidden = !["로그아웃", "로그인 만료"].includes(
+      statuses.claude || "",
+    );
   }
   async function refresh() {
     const current = ++version;
@@ -79,6 +86,7 @@ export function connections(root: HTMLElement) {
   function mount() {
     root.innerHTML = `<div class="serviceHead"><strong></strong><button id="recheck">↻ 다시 확인</button></div>
  <div class="services">${(["codex", "claude", "agy", "api"] as const).map((k) => "<div>" + engines[k] + '<small data-service="' + k + '"></small></div>').join("")}</div>
+ <div id="loginHelp" hidden>Claude Code를 사용하려면 터미널에서 <code>claude auth login</code>을 실행한 뒤 ‘다시 확인’을 누르세요.</div>
  <div class="modelLine"><label>실행 서비스<select id="engine"></select></label><label>모델 ID<input id="model" autocomplete="off" maxlength="96"></label></div>
  <small id="policy"></small><small id="branch"></small>
  <label>업무 원칙 · soul.md <small id="path"></small><textarea id="soul" maxlength="4000" placeholder="불러오는 중…"></textarea></label>

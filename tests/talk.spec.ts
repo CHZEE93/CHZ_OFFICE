@@ -74,7 +74,7 @@ test("combined timeline keeps sender, order, live updates and individual drafts"
   await page.click(".allThreads");
   const entries = page.locator(".timeline .entry");
   await expect(entries).toHaveCount(0);
-  await expect(input).toBeHidden();
+  await expect(input).toBeVisible();
   await page.click(".assign");
   await page.click("#parallel summary");
   await page.locator("#parallel button").filter({ hasText: "코비" }).click();

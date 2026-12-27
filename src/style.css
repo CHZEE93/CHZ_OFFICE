@@ -539,3 +539,46 @@ aside:has(.chat:not([hidden])) .roster {
 #world {
   filter: drop-shadow(0 5px 0 #15223688);
 }
+
+#liveOpen,
+.liveBar button {
+  font: 12px pixel;
+  border-radius: 7px;
+  padding: 7px 9px;
+  background: #dcecff;
+  color: #315991;
+}
+#liveOpen {
+  margin-top: 10px;
+}
+.liveBar {
+  margin: 7px 0;
+  font-size: 13px;
+}
+.liveBar div {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.liveBar small:not(:empty) {
+  display: block;
+  margin: 5px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.liveBar button[aria-pressed="true"] {
+  background: #155c54;
+  color: #aefde0;
+}
+.liveBar button.liveStop {
+  background: #ffe2dc;
+  color: #993c35;
+}
+.liveBar button[aria-pressed="true"]:disabled {
+  opacity: 1;
+}
+.liveBar button[hidden],
+#liveOpen[hidden],
+.liveBar[hidden] {
+  display: none;
+}

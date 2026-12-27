@@ -1,15 +1,19 @@
 import { label } from "../agents/providers";
+import { liveBar } from "./liveBar";
+import { enabled, sessions } from "../agents/live";
+import { initLiveGroup } from "./liveGroup";
 import { staff } from "../staff";
 import { departments } from "../staff";
-import { Agent, states, team } from "../agents/team";
+import { Agent, team } from "../agents/team";
 import { activity, resources } from "../agents/records";
 import { Actor, sprite } from "../world/actors";
 const panel = document.querySelector("aside")!;
 panel.innerHTML = `<div class="top"><h2>오피스 팀 <small></small></h2><button id="manage">팀원 관리</button><button id="hide" aria-label="패널 닫기">×</button></div>
 <div class="filters"></div><div class="roster"></div><p id="emptyTeam" hidden>배치된 팀원이 없습니다.</p>
 <div class="chat" hidden><div class="top"><strong></strong><button id="expandChat" aria-label="대화 모드로 열기" title="대화 모드로 열기">⤢</button><button aria-label="대화 닫기">×</button></div>
-<div class="messages" aria-live="polite"></div>
+<div class="messages" aria-live="polite"></div><div class="liveBar" hidden></div>
 <form><input maxlength="800" aria-label="메시지" placeholder="메시지를 입력하세요" autocomplete="off"><button>전송</button></form></div>
+<button id="liveOpen"></button>
 <nav><button aria-pressed="true">작업 로그</button><button aria-pressed="false">자료 <span>0</span></button></nav>
 <div class="logs"></div>
 <div class="library" hidden><label>＋ 파일 열기 (.txt, .md)<input type="file" accept=".txt,.md"></label><p id="hint">답변은 이 탭에 보관돼요. 직접 연 파일은 새로고침하면 사라져요.</p><div id="docs"></div></div>`;
@@ -22,6 +26,8 @@ const chat = el(".chat"),
   logs = el(".logs"),
   library = el(".library");
 const tabs = panel.querySelectorAll("nav button");
+const renderLive = liveBar(el(".liveBar"), input);
+el("#liveOpen").onclick = initLiveGroup(open);
 tabs.forEach((tab, i) =>
   tab.addEventListener("click", () => {
     tabs.forEach((b) => b.setAttribute("aria-pressed", String(tab === b)));
@@ -128,6 +134,7 @@ input.oninput = () => {
 export function close() {
   if (!active) panel.classList.remove("visible");
   active = undefined;
+  lastStates = "";
   chat.hidden = true;
   input.blur();
 }
@@ -144,14 +151,22 @@ form.onsubmit = (e) => {
   refresh();
 };
 export function refresh() {
-  const s = team.map((a) => a.state + "-" + a.messages.length).join(",");
+  const s =
+    team.map((a) => a.status + "-" + a.messages.length).join(",") +
+    active?.id +
+    (active ? sessions[active.id].detail + enabled(active.id) : "");
   if (lastStates !== s) {
     lastStates = s;
+    el("#liveOpen").hidden = !team.some((a) => a.placed) || !!active;
+    const count = sessions.filter((s) => s.running).length;
+    el("#liveOpen").textContent =
+      "✦ Codex 동시 작업" + (count ? " · " + count + "명 진행 중" : "  ↗");
+    renderLive(active);
     window.dispatchEvent(new Event("thread-update"));
     roster.forEach((btn, i) => {
       const state = team[i].state;
       btn.dataset.state = String(state);
-      btn.querySelector("span")!.innerHTML = "<i></i>" + states[state];
+      btn.querySelector("span")!.innerHTML = "<i></i>" + team[i].status;
     });
   }
   if (lastEvent !== activity[0] || !logs.childElementCount) {
@@ -193,7 +208,7 @@ export function refresh() {
   }
   const a = active;
   if (!a) return;
-  const key = a.state + "-" + a.messages.length;
+  const key = a.status + "-" + a.messages.length + enabled(a.id);
   if (key === last) return;
   last = key;
   el("strong").textContent =
@@ -201,8 +216,10 @@ export function refresh() {
     " · " +
     a.role +
     " / " +
-    states[a.state] +
-    (staff[a.id].engine === "auto" ? "" : " · " + label(staff[a.id]));
+    a.status +
+    (enabled(a.id) || staff[a.id].engine === "auto"
+      ? ""
+      : " · " + label(staff[a.id]));
   messages.replaceChildren();
   for (const m of a.messages) {
     const p = document.createElement("p");

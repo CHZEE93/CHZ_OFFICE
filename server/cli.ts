@@ -7,11 +7,11 @@ import type { Status } from "../src/agents/providers";
 
 const probes = {
   codex: ["login", "status"],
-  claude: ["auth", "status"],
+  claude: ["auth", "status", "--json"],
   agy: ["login", "--status"],
 };
 export type Cli = keyof typeof probes;
-function binary(engine: Cli) {
+export async function binary(engine: Cli) {
   const win = process.platform === "win32";
   const dirs = [
     ...(process.env.PATH || "").split(delimiter),
@@ -41,23 +41,47 @@ function binary(engine: Cli) {
       if (existsSync(vendored)) return vendored;
     }
   }
+  if (!win || engine !== "codex") return;
+  const bundled = process.env.CODEX_APP_RUNTIME_CLI_PATH;
+  if (bundled && isAbsolute(bundled) && existsSync(bundled)) return bundled;
+  // A normal terminal may not inherit the desktop app's private PATH.
+  const root = process.env.SystemRoot;
+  if (!root) return;
+  const location = await new Promise<string>((resolve) =>
+    execFile(
+      join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation",
+      ],
+      { windowsHide: true, timeout: 3500 },
+      (error, out) => resolve(error ? "" : out.trim()),
+    ),
+  );
+  const file = join(location, "app", "resources", "codex.exe");
+  if (isAbsolute(location) && existsSync(file)) return file;
 }
 type Output = { code: number | string | null; out: string; err: string };
-async function run(
-  engine: Cli,
-  args: string[],
-  prompt?: string,
-): Promise<Output> {
-  const file = binary(engine);
-  if (!file) return { code: "ENOENT", out: "", err: "" };
-  const cwd = await mkdtemp(join(tmpdir(), "chz-"));
-  const env = Object.fromEntries(
+export function cliEnvironment() {
+  return Object.fromEntries(
     Object.entries(process.env).filter(([k]) =>
       /^(path|home|userprofile|localappdata|appdata|temp|tmp|systemroot|windir|comspec|username|lang|codex_home|claude_config_dir|xdg_config_home|xdg_data_home|pathext|programfiles|programdata)$/i.test(
         k,
       ),
     ),
   );
+}
+async function run(
+  engine: Cli,
+  args: string[],
+  prompt?: string,
+): Promise<Output> {
+  const file = await binary(engine);
+  if (!file) return { code: "ENOENT", out: "", err: "" };
+  const cwd = await mkdtemp(join(tmpdir(), "chz-"));
+  const env = cliEnvironment();
   try {
     return await new Promise<Output>((resolve) => {
       const child = execFile(
@@ -85,11 +109,13 @@ export async function probe(engine: Cli, execute = run): Promise<Status> {
     if (code === "ENOENT") return "CLI 미감지";
     if (engine === "claude") {
       const { loggedIn } = JSON.parse(out);
-      return loggedIn === true && code === 0
-        ? "로그인됨"
-        : loggedIn === false
-          ? "로그아웃"
-          : "확인 불가";
+      if (loggedIn === true && code === 0) return "로그인됨";
+      if (loggedIn !== false) return "확인 불가";
+      // Claude reports loginExpiresAt=null for some expired sessions.
+      const detail = await execute(engine, ["auth", "status", "--text"]);
+      return /^\s*Login:\s*Expired\b/im.test(detail.out + "\n" + detail.err)
+        ? "로그인 만료"
+        : "로그아웃";
     }
     if (
       /not (logged|signed) in|not authenticated|authentication required|no active (session|profile)/i.test(

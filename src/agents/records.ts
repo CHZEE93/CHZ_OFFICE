@@ -1,6 +1,7 @@
 import { defaults, staff } from "../staff";
 export type RecordItem = {
   code?: {
+    live?: boolean;
     file: string;
     revision: string;
     typed: boolean;
@@ -34,9 +35,9 @@ export const resources = records.map(
   }),
 );
 export const activity: { time: string; name: string; detail: string }[] = [];
-export function log(name: string, detail: string) {
+export function log(name: string, detail: string, at = Date.now()) {
   activity.unshift({
-    time: new Date().toTimeString().slice(0, 8),
+    time: new Date(at).toTimeString().slice(0, 8),
     name,
     detail,
   });

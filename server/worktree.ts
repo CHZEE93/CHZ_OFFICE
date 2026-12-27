@@ -55,7 +55,7 @@ export async function checkout(id: number) {
     throw new JobError("전용 워크트리의 저장소 또는 브랜치가 다릅니다.");
   return { dir, branch };
 }
-async function source(dir: string, file: string) {
+export async function source(dir: string, file: string) {
   if (!(await targets(dir)).includes(file))
     throw new JobError("대상 파일을 워크트리에서 찾지 못했습니다.");
   const path = join(dir, file);
@@ -77,6 +77,7 @@ export async function applyChange(
   file: string,
   before: string,
   response: string,
+  signal?: AbortSignal,
 ) {
   const invalid = new JobError(
     "적용할 변경이 없거나 원문이 일치하지 않습니다. 요청 범위를 좁혀 주세요.",
@@ -115,6 +116,7 @@ export async function applyChange(
   if (before.includes("\r\n")) next = next.replaceAll("\n", "\r\n");
   if ((await source(dir, file)) !== before)
     throw new JobError("작업 도중 원본이 변경되었습니다.");
+  signal?.throwIfAborted();
   await writeFile(join(dir, file), next);
 }
 async function review(dir: string) {
@@ -141,14 +143,27 @@ async function dependencies(dir: string) {
   if (existsSync(dest)) return;
   const stage = join(dir, ".office", "deps");
   await mkdir(join(dir, ".office"), { recursive: true });
-  await cp(join(root, "node_modules"), stage, {
-    recursive: true,
-    filter: (path) => !basename(path).startsWith(".vite"),
-  });
-  await rename(stage, dest);
+  try {
+    await cp(await realpath(join(root, "node_modules")), stage, {
+      recursive: true,
+      filter: (path) => !basename(path).startsWith(".vite"),
+    });
+    await rename(stage, dest);
+  } catch {
+    throw new JobError(
+      "테스트 의존성 복사 실패 · node_modules와 디스크 공간을 확인하세요.",
+    );
+  }
 }
-async function verify(dir: string, id: number, browser: boolean) {
+async function verify(
+  dir: string,
+  id: number,
+  browser: boolean,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
   await dependencies(dir);
+  signal?.throwIfAborted();
   const args = browser
     ? [
         "node_modules/@playwright/test/cli.js",
@@ -166,6 +181,7 @@ async function verify(dir: string, id: number, browser: boolean) {
   );
   try {
     const { stdout } = await run(process.execPath, args, {
+      signal,
       cwd: dir,
       windowsHide: true,
       env: {
@@ -184,7 +200,113 @@ async function verify(dir: string, id: number, browser: boolean) {
       ok: false,
       output: err.killed
         ? "시간 초과"
-        : ((err.stdout || "") + "\n" + (err.stderr || "")).slice(-2200),
+        : [
+            err.stdout?.slice(-1800),
+            err.stderr
+              ?.replace(
+                /\(node:\d+\) Warning: The 'NO_COLOR'.*\n.*trace-warnings.*\n/g,
+                "",
+              )
+              .slice(-500),
+          ]
+            .filter(Boolean)
+            .join("\n") || "검사 프로세스를 시작하지 못했습니다.",
+    };
+  }
+}
+export async function prepareDevelopment(id: number, signal: AbortSignal) {
+  const { dir, branch } = await checkout(id);
+  const head = await git(root, "rev-parse", "HEAD");
+  const current = await git(dir, "rev-parse", "HEAD");
+  if (
+    head !== current &&
+    !(await git(dir, "status", "--porcelain")) &&
+    (await git(dir, "merge-base", current, head)) === current
+  ) {
+    signal.throwIfAborted();
+    await git(dir, "merge", "--ff-only", head);
+  }
+  const base = await git(dir, "rev-parse", "--short", "HEAD");
+  await review(dir);
+  return new Development(id, dir, branch, base, signal);
+}
+
+export class Development {
+  private reads = new Map<string, string>();
+  private checked?: { revision: string; ok: boolean; output: string };
+  private checks = 0;
+  touched = new Set<string>();
+  constructor(
+    private id: number,
+    readonly dir: string,
+    readonly branch: string,
+    readonly base: string,
+    private signal: AbortSignal,
+  ) {}
+  private async inspect() {
+    this.signal.throwIfAborted();
+    if (
+      (await checkout(this.id)).dir !== this.dir ||
+      (await git(this.dir, "rev-parse", "--short", "HEAD")) !== this.base
+    )
+      throw new JobError("작업 중 브랜치가 바뀌었습니다.");
+    return review(this.dir);
+  }
+  async read(path: string) {
+    const content = await source(this.dir, path);
+    this.reads.set(path, content);
+    return content.replaceAll("\r\n", "\n");
+  }
+  async edit(path: string, from: string, to: string) {
+    const before = this.reads.get(path);
+    if (before === undefined)
+      throw new JobError("먼저 read_source로 파일을 읽으세요.");
+    await this.inspect();
+    await applyChange(
+      this.dir,
+      path,
+      before,
+      JSON.stringify({ edits: [{ from, to }] }),
+      this.signal,
+    );
+    this.touched.add(path);
+    await this.read(path);
+  }
+  async check(final = false) {
+    const { revision } = await this.inspect();
+    if (this.checked?.revision === revision) return this.checked;
+    if (!final && ++this.checks > 3)
+      throw new JobError("중간 검사 한도입니다. 제출 시 다시 검사합니다.");
+    const result = await verify(this.dir, this.id, false, this.signal);
+    if ((await this.inspect()).revision !== revision)
+      throw new JobError("타입 검사 중 파일이 바뀌었습니다.");
+    return (this.checked = { revision, ...result });
+  }
+  async report() {
+    const result = await this.check(true);
+    const { diff, revision } = await this.inspect();
+    if (result.revision !== revision)
+      throw new JobError("결과 제출 중 파일이 바뀌었습니다.");
+    const paths = await git(this.dir, "diff", "--name-only", "HEAD", "--");
+    const file = paths.split("\n").join(", ");
+    const body = [
+      this.branch + " · " + this.base,
+      this.dir,
+      "TypeScript 검사 " + (result.ok ? "통과" : "실패"),
+      result.output,
+      "워크트리 누적 변경",
+      diff.slice(0, 30000),
+    ].join("\n");
+    return {
+      body,
+      code: diff
+        ? {
+            file,
+            revision: diff.length <= 30000 ? revision : "",
+            typed: result.ok,
+            live: true,
+          }
+        : undefined,
     };
   }
 }

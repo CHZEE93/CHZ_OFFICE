@@ -3,10 +3,14 @@ import { records, log } from "./records";
 import { staff } from "../staff";
 
 export type Entry = Message & {
+  live?: boolean;
   at?: number;
   author?: string;
   source?: string;
   kind?: string;
+  room?: string;
+  audience?: string;
+  mirror?: boolean;
 };
 const key = (id: number) => "office-thread-v1-" + id;
 

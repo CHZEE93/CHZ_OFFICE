@@ -17,7 +17,7 @@ test("proximity, furniture collision and walking", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator(".chat")).toBeHidden();
   await page.keyboard.down("s");
-  await page.waitForTimeout(880);
+  await expect.poll(top, { intervals: [50, 100] }).toBeGreaterThan(59);
   await page.keyboard.up("s");
   await page.keyboard.press("e");
   await expect(page.locator(".chat")).toBeVisible();

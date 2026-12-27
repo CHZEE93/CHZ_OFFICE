@@ -1,6 +1,9 @@
+import { initMentions } from "./mentions";
 import "./talk.css";
-import { team, states, type Agent } from "../agents/team";
+import { team, type Agent } from "../agents/team";
 import { label } from "../agents/providers";
+import { liveBar } from "./liveBar";
+import { enabled } from "../agents/live";
 import { staff } from "../staff";
 import { drafts } from "./panel";
 import type { Entry } from "../agents/history";
@@ -59,7 +62,7 @@ export function initTalk(task: () => void, office: () => void) {
  <div class="timeline" role="log" aria-label="대화 내역"></div>
  <div class="writeArea">
  <button class="latest" hidden>최근 메시지 ↓</button>
- <div class="progress" role="status"></div>
+ <div class="progress" role="status"></div><div class="liveBar" hidden></div>
  <form><textarea rows="2" maxlength="800" placeholder="메시지를 입력하세요" aria-label="대화 메시지"></textarea><button class="primary">전송 ↑</button></form>
  <div class="tips"><span>Enter 전송　 Shift + Enter 줄바꿈</span><button class="locate">오피스에서 보기 ↗</button></div>
  </div></div>`;
@@ -71,6 +74,7 @@ export function initTalk(task: () => void, office: () => void) {
     box = $<HTMLTextAreaElement>("textarea"),
     form = $<HTMLFormElement>("form"),
     latest = $(".latest");
+  const mentions = initMentions(root, box);
   let selected: Agent | null,
     shown = 0,
     day = "",
@@ -102,7 +106,7 @@ export function initTalk(task: () => void, office: () => void) {
         .filter((m) => m.role === "assistant").length;
       if (unread && a !== selected)
         node(title, "span", "unread", String(unread));
-      if (a.busy) node(title, "span", "busy", states[a.state]);
+      if (a.busy) node(title, "span", "busy", a.status);
       else if (!a.placed) node(title, "span", "busy", "미배치");
       const at = m?.at;
       if (at)
@@ -186,12 +190,15 @@ export function initTalk(task: () => void, office: () => void) {
       return selected.messages.map((m, index) => ({ a: selected!, m, index }));
     return team
       .flatMap((a) =>
-        a.messages.slice(1).map((m, i) => ({ a, m, index: i + 1 })),
+        a.messages
+          .slice(1)
+          .flatMap((m, i) => (m.mirror ? [] : [{ a, m, index: i + 1 }])),
       )
       .sort((x, y) => (x.m.at ?? 0) - (y.m.at ?? 0));
   }
   function sender({ a, m }: Line) {
-    if (m.role === "user") return selected ? "나" : "나 → " + a.name;
+    if (m.role === "user")
+      return selected ? "나" : "나 → " + (m.audience || a.name);
     return m.author || a.name;
   }
   function append(line: Line) {
@@ -216,13 +223,18 @@ export function initTalk(task: () => void, office: () => void) {
     if (m.at) node(meta, "span", "", clock(m.at));
     node(block, "p", "", m.content);
   }
+  const renderLive = liveBar($(".liveBar"), box);
   let previous: Line[] = [];
   function update() {
     if (!root.isConnected) return;
     const a = selected;
+    renderLive(a);
     const head = $(".identityChat");
     head.replaceChildren();
-    const total = team.reduce((n, agent) => n + agent.messages.length - 1, 0);
+    const total = team.reduce(
+      (n, agent) => n + agent.messages.slice(1).filter((m) => !m.mirror).length,
+      0,
+    );
     $(".allThreads span").textContent = total + "건";
     $(".allThreads").setAttribute("aria-pressed", String(!a));
     root.classList.toggle("combined", !a);
@@ -236,15 +248,18 @@ export function initTalk(task: () => void, office: () => void) {
         "",
         a.department +
           "  /  " +
-          label(staff[a.id]) +
+          (enabled(a.id) ? "Codex 실시간" : label(staff[a.id])) +
           "  /  " +
-          (a.placed ? states[a.state] : "미배치"),
+          (a.placed ? a.status : "미배치"),
       );
-      $(".progress").textContent = !a.placed
-        ? "미배치 팀원의 이전 대화입니다."
-        : a.busy
-          ? a.name + " · " + a.progress
-          : "";
+      $(".progress").textContent =
+        enabled(a.id) && a.status === "Codex 작업 중"
+          ? ""
+          : !a.placed
+            ? "미배치 팀원의 이전 대화입니다."
+            : a.busy
+              ? a.name + " · " + a.progress
+              : "";
       box.disabled = !a.placed;
       $<HTMLButtonElement>("form button").disabled =
         a.busy || !a.placed || !box.value.trim();
@@ -262,7 +277,7 @@ export function initTalk(task: () => void, office: () => void) {
           team.filter((agent) => agent.busy).length +
           "명",
       );
-      $(".progress").textContent = "";
+      mentions.refresh();
       $<HTMLButtonElement>(".assign").disabled = !team.some(
         (agent) => agent.placed,
       );
@@ -300,6 +315,7 @@ export function initTalk(task: () => void, office: () => void) {
     highlight = index;
     root.classList.remove("listing");
     box.value = a ? drafts.get(a) || "" : "";
+    mentions.select(!a);
     feed.replaceChildren();
     update();
     if (index >= 0) {
@@ -312,12 +328,14 @@ export function initTalk(task: () => void, office: () => void) {
     }
   }
   box.oninput = () => {
-    if (!selected) return;
+    if (!selected) return mentions.input();
     drafts.set(selected, box.value);
     $<HTMLButtonElement>("form button").disabled =
       selected.busy || !box.value.trim();
   };
   box.onkeydown = (e) => {
+    if (!selected && !e.isComposing && e.keyCode !== 229 && mentions.key(e))
+      return;
     if (
       e.key === "Enter" &&
       !e.shiftKey &&
@@ -330,7 +348,14 @@ export function initTalk(task: () => void, office: () => void) {
   };
   form.onsubmit = (e) => {
     e.preventDefault();
-    if (!selected?.placed || selected.busy || !box.value.trim()) return;
+    if (!selected) {
+      mentions.send();
+      update();
+      bottom();
+      box.focus();
+      return;
+    }
+    if (!selected.placed || selected.busy || !box.value.trim()) return;
     selected.send(box.value.trim());
     box.value = "";
     drafts.delete(selected);
@@ -373,6 +398,9 @@ export function initTalk(task: () => void, office: () => void) {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
   window.addEventListener("thread-update", update);
+  window.addEventListener("live-update", () => {
+    if(selected) update();
+  });
   return {
     get current() {
       return selected;

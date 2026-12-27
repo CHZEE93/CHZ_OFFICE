@@ -1,6 +1,7 @@
 import { initTalk } from "./talk";
 import { label } from "../agents/providers";
 import { staff } from "../staff";
+import { enabled, sessions, toggleLive } from "../agents/live";
 import { initManager } from "./manager";
 import { departments } from "../staff";
 import { team } from "../agents/team";
@@ -195,6 +196,20 @@ function compose(original?: RecordItem, prior?: RecordItem) {
       return;
     }
     const ids = [agent, ...extra];
+    if (original?.code?.live) {
+      const a = team[original.agent];
+      if (!a.placed || a.busy || agent !== original.agent) {
+        alert.textContent = "원래 담당자를 배치하고 작업이 끝난 뒤 요청하세요.";
+        return;
+      }
+      if (!enabled(agent)) toggleLive(agent);
+      sessions[agent].develop = true;
+      original.feedback = title;
+      a.send(title);
+      dialog.close();
+      save();
+      return;
+    }
     const coding = toggle?.getAttribute("aria-pressed") === "true";
     const file = original?.code?.file || (coding ? target?.value : undefined);
     if (coding && !file) {
@@ -401,6 +416,7 @@ function card(r: RecordItem) {
     const a = team[r.agent];
     if (r.code.revision && a.placed && !a.busy)
       action(details, "워크트리 테스트 실행", () => {
+        delete r.code!.test;
         a.send("테스트 실행", { title: r.title, verify: r });
         render();
       });

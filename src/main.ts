@@ -5,6 +5,7 @@ import { paintOffice } from "./world/map";
 import { Actor, sprite } from "./world/actors";
 import { logo } from "./world/sky";
 import { team, states } from "./agents/team";
+import { sessions } from "./agents/live";
 import * as panel from "./ui/panel";
 import { initDesk, inOffice } from "./ui/desk";
 const world = document.querySelector<HTMLElement>("#world")!,
@@ -217,13 +218,23 @@ function frame(now: number) {
     tag.hidden = !a.placed;
     if (tag.dataset.pose !== a.pose) tag.dataset.pose = a.pose;
     if (!a.placed) continue;
-    if (tag.dataset.state !== String(a.state) || tag.dataset.name !== a.name) {
+    const live = sessions[a.id];
+    const detail = live.running
+      ? live.detail.split("/").at(-1)!.slice(0, 24)
+      : "";
+    if (
+      tag.dataset.state !== String(a.state) ||
+      tag.dataset.name !== a.name ||
+      tag.dataset.detail !== detail
+    ) {
+      tag.dataset.detail = detail;
       tag.dataset.name = a.name;
       tag.dataset.state = String(a.state);
       if (a.state === 3) beep(960);
       tag.replaceChildren(
         document.createElement("i"),
-        a.name + (a.state ? " " + states[a.state] : ""),
+        a.name +
+          (detail ? " · " + detail : a.state ? " " + states[a.state] : ""),
       );
       tag.title = a.role + " · " + states[a.state];
     }

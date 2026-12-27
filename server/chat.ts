@@ -1,5 +1,6 @@
 import { targets, codeJob, testJob, JobError } from "./worktree";
 import { invoke, probe } from "./cli";
+import { LiveCodex } from "./liveCodex";
 import { souls } from "./souls";
 import { validConnection, label } from "../src/agents/providers";
 import { staff, departments } from "../src/staff";
@@ -7,6 +8,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 export function chat(env: Record<string, string>) {
   const profiles = souls();
   const running = new Set<number>();
+  const sessions = new Map<string, LiveCodex>();
   return async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader("Content-Type", "application/json");
     res.setHeader("Cache-Control", "no-store");
@@ -33,6 +35,63 @@ export function chat(env: Record<string, string>) {
         if (body.length > 180000) throw Error();
       }
       const data = JSON.parse(body);
+      if (req.url === "/live") {
+        const { id, token, request, action, member, text } = data;
+        if (
+          !Number.isInteger(id) ||
+          !staff[id] ||
+          !["start", "status", "stop"].includes(action)
+        )
+          return send({ error: "잘못된 팀원 또는 작업입니다." }, 400);
+        const development = data.development === true;
+        const key = id + (development ? ":development" : ":chat");
+        let live = sessions.get(key);
+        if (typeof token !== "string" || !/^[a-f0-9-]{36}$/.test(token))
+          return send({}, 400);
+        if (action === "start") {
+          if (
+            typeof request !== "string" ||
+            !/^[a-f0-9-]{36}$/.test(request) ||
+            typeof text !== "string" ||
+            !text.trim() ||
+            text.length > 800 ||
+            !validConnection(member) ||
+            member.engine !== "codex" ||
+            typeof member.name !== "string" ||
+            member.name.length > 10 ||
+            typeof member.role !== "string" ||
+            member.role.length > 24
+          )
+            return send({}, 400);
+          const instructions =
+            member.name + " · " + member.role + "\n" + profiles.read(id);
+          const profile = JSON.stringify([instructions, member.model]);
+          if (live?.token === token && live.state.request === request)
+            return send(live.snapshot());
+          if (running.has(id))
+            return send({ error: "이 팀원은 이미 작업 중입니다." }, 409);
+          if (!live || live.token !== token || live.profile !== profile) {
+            live?.close();
+            live = new LiveCodex(
+              token,
+              profile,
+              () => running.delete(id),
+              development ? id : undefined,
+            );
+            sessions.set(key, live);
+          }
+          running.add(id);
+          live.run(request, text, member.model, instructions);
+        }
+        if (!live || live.token !== token || live.state.request !== request)
+          return send(
+            { error: "세션이 종료됐습니다. 새 요청으로 시작하세요." },
+            404,
+          );
+        if (action === "stop" && live.state.busy)
+          live.close("사용자가 작업을 중단했습니다.");
+        return send(live.snapshot());
+      }
       if (req.url === "/connections") {
         const [codex, claude, agy] = await Promise.all([
           probe("codex"),

@@ -1,6 +1,11 @@
 import { staff } from "../staff";
 export type Message = { role: "assistant" | "user"; content: string };
-export async function reply(id: number, messages: Message[], file?: string) {
+export async function reply(
+  id: number,
+  messages: Message[],
+  file?: string,
+  example?: string,
+) {
   let failed = false;
   const explicit = !!file || !["auto", "mock"].includes(staff[id].engine);
   const failure = (content: string) => ({
@@ -38,6 +43,12 @@ export async function reply(id: number, messages: Message[], file?: string) {
       return failure("서버 연결이 끊겼거나 실행 시간이 초과되었습니다.");
     failed = true;
   }
+  if (example)
+    return {
+      content: example,
+      tokens: null,
+      source: failed ? "연결 오류 · 모의 응답" : "모의 응답",
+    };
   const q = messages.at(-1)!.content;
   const topic = "“" + q.slice(0, 32) + (q.length > 32 ? "…" : "") + "”";
   let content = [

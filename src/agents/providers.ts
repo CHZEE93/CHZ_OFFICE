@@ -23,6 +23,7 @@ export function label({ engine, model }: Connection) {
 export type Status =
   | "로그인됨"
   | "로그아웃"
+  | "로그인 만료"
   | "CLI 미감지"
   | "확인 불가"
   | "키 설정됨"

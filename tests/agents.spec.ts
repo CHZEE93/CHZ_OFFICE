@@ -41,6 +41,20 @@ test("CLI protocols keep prompts off argv and reject unsigned sessions", async (
   ).toBe("로그아웃");
   expect(validConnection({ engine: "codex", model: "--help" })).toBe(false);
 });
+test("Claude reports expired login separately from a missing CLI", async () => {
+  expect(
+    await probe("claude", async (_, args) => ({
+      code: 1,
+      out: args.includes("--json")
+        ? '{"loggedIn":false,"loginExpiresAt":null}'
+        : "Login: Expired — log in again",
+      err: "",
+    })),
+  ).toBe("로그인 만료");
+  expect(
+    await probe("claude", async () => ({ code: "ENOENT", out: "", err: "" })),
+  ).toBe("CLI 미감지");
+});
 test("soul files are isolated and stale changes are rejected", async ({}, info) => {
   const root = info.outputPath("profiles"),
     s = souls(root);
@@ -62,7 +76,7 @@ test("save independent engines and dispatch in parallel with retry", async ({
     return route.fulfill({ json: { souls: profiles } });
   });
   await page.route("**/api/connections", (route) =>
-    route.fulfill({ json: { codex: "로그인됨", claude: "로그아웃" } }),
+    route.fulfill({ json: { codex: "로그인됨", claude: "로그인 만료" } }),
   );
   const providers: string[] = [];
   await page.route("**/api/chat", (route) => {
@@ -78,6 +92,10 @@ test("save independent engines and dispatch in parallel with retry", async ({
   await page.goto("/");
   await page.click("#manage");
   await page.click("#aiTab");
+  await expect(page.locator('[data-service="claude"]')).toHaveText(
+    "설치됨 · 로그인 만료",
+  );
+  await expect(page.locator("#loginHelp")).toBeVisible();
   await expect(page.locator("#soul")).toHaveValue("profile 0");
   await page.selectOption("#engine", "codex");
   await page.fill("#model", "m1");

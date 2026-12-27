@@ -481,9 +481,8 @@ body.talking :is(aside, #drawer) {
 #conversation .jumpThread:hover {
   text-decoration: underline;
 }
-.combined .writeArea form,
-.combined .tips,
-.combined .progress {
+.combined .locate,
+#conversation:not(.combined) .roomControls {
   display: none;
 }
 .combined .timeline:empty::before {
@@ -492,4 +491,77 @@ body.talking :is(aside, #drawer) {
   text-align: center;
   margin: 15vh 10px;
   color: var(--soft);
+}
+
+.roomControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 12px/1.5 system-ui;
+  color: #bdd1e9;
+  margin: 0 0 7px;
+}
+#conversation .roomControls button {
+  font: 12px pixel;
+  background: #2c4059;
+  color: var(--mint);
+  padding: 6px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+#conversation .roomControls button:last-child {
+  margin-left: auto;
+  background: #533442;
+  color: #ffbcc2;
+}
+.roomControls .invalid {
+  color: #ffbaa9;
+}
+#conversation .mentionMenu {
+  position: absolute;
+  bottom: 100%;
+  width: min(310px, 85%);
+  max-height: min(260px, 35dvh);
+  background: #252e47;
+  border: 1px solid #557298;
+  border-radius: 12px;
+  overflow: auto;
+  padding: 5px;
+  box-shadow: 0 8px 24px #090e20aa;
+  z-index: 3;
+}
+#conversation .mentionMenu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  width: 100%;
+  border-radius: 7px;
+  color: #ecf2ff;
+}
+#conversation .mentionMenu button.active,
+#conversation .mentionMenu button:hover {
+  background: #315065;
+  color: var(--mint);
+}
+.mentionMenu small {
+  font: 12px system-ui;
+  color: #c5d5eb;
+}
+#conversation.combined .writeArea form button {
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .roomControls {
+    gap: 5px;
+    font-size: 11px;
+  }
+  .combined .tips {
+    display: none;
+  }
+  .roomControls span {
+    overflow: auto;
+    max-height: 50px;
+  }
 }

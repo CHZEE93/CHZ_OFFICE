@@ -1,4 +1,4 @@
-import { staff } from "../staff";
+import { staff, type Member } from "../staff";
 // Animal and uniform stay the same in the office, map and staff portraits.
 const pets = [
   ["rabbit", "#eee6d9", "#b58578", "#27605f"],
@@ -10,8 +10,10 @@ const pets = [
   ["cat", "#c2824b", "#8a432b", "#944956"],
   ["penguin", "#35455a", "#cb812b", "#3e506b"],
   ["seal", "#adbcca", "#657891", "#5a5173"],
+  ["dog", "#d3a571", "#724531", "#253e63"],
+  ["fox", "#d68144", "#643c3a", "#305362"],
+  ["koala", "#a3abb5", "#626a7a", "#5e507b"],
 ] as const;
-const player = ["dog", "#d3a571", "#724531", "#253e63"] as const;
 export const species = [
   "토끼",
   "젖소",
@@ -23,13 +25,28 @@ export const species = [
   "펭귄",
   "물범",
   "강아지",
+  "여우",
+  "코알라",
 ];
-export function animal(id: number, avatar = staff[id]?.avatar ?? 9) {
-  const [kind, fur, accent, shirt] = avatar === 9 ? player : pets[avatar];
+export function animal(
+  id: number,
+  avatar = staff[id]?.avatar ?? 9,
+  profile?: Member,
+) {
+  const [kind, fur, accent, shirt] = pets[avatar];
   const glasses = kind === "rabbit" || kind === "bear" || kind === "seal";
   const tie =
     kind === "dog" || kind === "cow" || kind === "bear" || kind === "penguin";
-  return { kind, fur, accent, shirt, glasses, tie };
+  const m = profile ?? staff[id];
+  return {
+    kind,
+    fur,
+    accent,
+    shirt: m?.uniform ?? shirt,
+    glasses: m?.glasses ?? glasses,
+    tie: m?.tie ?? tie,
+    lead: m?.rank === "팀장",
+  };
 }
 export const ink = "#211e29",
   blush = "#a36860",

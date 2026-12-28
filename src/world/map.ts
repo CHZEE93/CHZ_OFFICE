@@ -1,5 +1,5 @@
 import { sofas } from "./lounge";
-import { seats, centers } from "../staff";
+import { layout, stations, zones, floors } from "./layout";
 import { brush, random, type C } from "./pixels";
 export type Point = { x: number; y: number };
 const blocks: number[][] = [];
@@ -15,8 +15,11 @@ export function free(x: number, y: number) {
     )
   );
 }
-export function paintOffice(c: C) {
-  blocks.length = 0;
+export function paintOffice(c: C, p = layout) {
+  const seats = stations(p),
+    centers = zones(p),
+    floor = floors[p.floor];
+  const obstacles: number[][] = [];
   const { r, box } = brush(c),
     rand = random(17),
     pick = (a: string[]) => a[Math.floor(rand() * a.length)];
@@ -26,7 +29,7 @@ export function paintOffice(c: C) {
     dark = "#693f32",
     white = "#fff8df";
   function solid(x: number, y: number, w: number, h: number) {
-    blocks.push([x, y, w, h]);
+    obstacles.push([x, y, w, h]);
     r(x - 2, y + 3, w + 5, h + 1, "#23345240");
   }
   function plank(x: number, y: number, w: number, h: number) {
@@ -82,8 +85,12 @@ export function paintOffice(c: C) {
         r(x + i, y + j, Math.min(23, w - i), Math.min(23, h - j), color);
       }
   }
-  tiles(16, 80, 976, 539, ["#afa99d", "#c6c0b1", "#c3bdae"]);
-  tiles(16, 460, 324, 159, ["#537d99", "#608fa9", "#6391ac"]);
+  tiles(16, 80, 976, 539, floor);
+  tiles(16, 460 - p.depth, 324, 159 + p.depth, [
+    "#537d99",
+    "#608fa9",
+    "#6391ac",
+  ]);
   // Office curtain wall overlooking the skyline.
   for (const x of [16, 344, 672]) {
     c.save();
@@ -129,19 +136,24 @@ export function paintOffice(c: C) {
     r(x + 2, y + h - 5, w - 4, 3, "#2a3d56");
   }
   // A wide cross aisle connects all three pods to the meeting room.
-  for (const x of [334, 662]) {
-    partition(x, 87, 12, 108);
-    partition(x, 269, 12, 105);
-    for (const y of [193, 270, 373]) box(x - 2, y - 9, 16, 13, steel, frame, 2);
-  }
-  partition(16, 454, 330, 18);
+  if (p.walls)
+    for (const x of [334, 662]) {
+      partition(x, 87, 12, 108);
+      partition(x, 269, 12, 105);
+      for (const y of [193, 270, 373])
+        box(x - 2, y - 9, 16, 13, steel, frame, 2);
+    }
+  partition(16, 454 - p.depth, 330, 18);
+  c.save();
+  c.translate(0, -p.depth);
   for (let i = 0; i < 5; i++) {
     const a = 20 + i * 64;
     box(a, 450, 63, 16, "#7ca7ba", frame);
     r(a + 2, 452, 59, 3, "#a7d6e4");
     for (let j = 0; j < 10; j++) r(a + 44 + j, 463 - j, 5, 1, "#bde8f5");
   }
-  partition(334, 468, 12, 39);
+  c.restore();
+  partition(334, 468 - p.depth, 12, 39 + p.depth);
   partition(334, 580, 12, 40);
   const colors = ["#ff8267", "#82bcde", "#f5bd49", "#69c497", "#bc86be"];
   function shelf(x: number, y: number) {
@@ -189,7 +201,7 @@ export function paintOffice(c: C) {
     box(x - 11, y - 25, 22, 17, color, ink, 2);
     r(x - 8, y - 22, 16, 2, "#ffffff88");
   }
-  function workstation(x: number, y: number, id: number) {
+  function workstation(x: number, y: number, id: number, style: number) {
     const edge = ["#358677", "#bb7946", "#7666a5", "#416fb5"][id];
     // Fabric screen, task notes, pedestal drawers and a cable channel.
     if (id !== 3) {
@@ -218,8 +230,14 @@ export function paintOffice(c: C) {
     box(x - 14, y - 20, 28, 7, "#666386");
     for (let i = 0; i < 8; i++) r(x - 12 + i * 3, y - 19, 2, 3, white);
     box(x + 17, y - 19, 5, 6, white);
-    if (id === 0)
-      for (let i = 0; i < 4; i++)
+    if (style === 3) {
+      box(x - 48, y - 19, 17, 4, steel);
+      r(x - 41, y - 42, 3, 24, steel);
+      box(x - 49, y - 45, 19, 10, "#ffbb48");
+      r(x - 46, y - 35, 13, 3, "#fffaca");
+    } else if (style === 1) plant(x - 38, y - 16, false);
+    else if (style === 2 || id === 0)
+      for (let i = 0; i < (style === 2 ? 5 : 4); i++)
         box(x - 50 + (i % 2) * 2, y - 22 - i * 4, 23, 6, colors[i]);
     else if (id === 1) {
       box(x - 50, y - 34, 23, 19, white);
@@ -231,11 +249,11 @@ export function paintOffice(c: C) {
   }
 
   for (const [dept, desks] of seats.entries()) {
-    for (const { x, y } of desks) workstation(x, y, dept);
+    for (const { x, y, style } of desks) workstation(x, y, dept, style);
     const center = centers[dept];
     shelf(center - 142, 272);
     shelf(center - 108, 272);
-    plant(center + 122, 324);
+    if (p.plants) plant(center + 122, 324);
   }
 
   // Meeting room, six chairs, shared laptop and whiteboard.
@@ -277,6 +295,7 @@ export function paintOffice(c: C) {
     r(x, ty - 10, 8, 2, steel);
     r(x, ty - 6, 6, 2, steel);
   }
-  for (const x of [392, 552, 800, 960]) plant(x, 604);
-  for (const x of [600, 752]) plant(x, 498);
+  if (p.plants) for (const x of [392, 552, 800, 960]) plant(x, 604);
+  if (p.plants) for (const x of [600, 752]) plant(x, 498);
+  if (p === layout) blocks.splice(0, blocks.length, ...obstacles);
 }

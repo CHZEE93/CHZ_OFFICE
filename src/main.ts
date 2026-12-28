@@ -1,3 +1,8 @@
+import { layout } from "./world/layout";
+import { records } from "./agents/records";
+import { studio } from "./ui/studio";
+import { free } from "./world/map";
+import { staff, seats, centers } from "./staff";
 import "./ui/desk.css";
 import "./ui/camera.css";
 
@@ -54,6 +59,7 @@ function mode(enabled: boolean) {
       el.style.left = "";
       el.style.top = "";
     }
+  if (!three) positionLabels();
   try {
     localStorage.setItem("office-view", three ? "3d" : "2d");
   } catch {}
@@ -105,6 +111,32 @@ if (initial3D) void switchView();
 const keys = new Set<string>(),
   dialog = document.querySelector("dialog")!;
 initDesk(() => keys.clear());
+function positionLabels() {
+  labels[3].style.top = 71.6 - (layout.depth / 640) * 100 + "%";
+  centers.forEach((x, d) => (labels[d].style.left = (x / 1008) * 100 + "%"));
+}
+positionLabels();
+studio(
+  () => keys.clear(),
+  () => {
+    paintOffice(bg.getContext("2d")!);
+    view?.rebuild();
+    if (!three) positionLabels();
+    me.path = [];
+    if (!free(me.x, me.y)) {
+      me.x = 480;
+      me.y = 411;
+    }
+    for (const a of team) {
+      if (!a.placed) continue;
+      const m = staff[a.id],
+        p = seats[m.dept][m.seat];
+      a.goal = [p.x, p.y + 20];
+      clearTimeout(a.resetTimer);
+      a.rest();
+    }
+  },
+);
 const help = document.querySelector<HTMLButtonElement>("#help")!,
   sound = document.querySelector<HTMLButtonElement>("#sound")!;
 help.onclick = () => {
@@ -197,6 +229,13 @@ canvas.onclick = (e) => {
   if (a) panel.open(a);
   else me.go(x, y);
 };
+const pending = new Set<number>();
+function updatePending() {
+  pending.clear();
+  for (const r of records) if (r.status === "승인 대기") pending.add(r.agent);
+}
+updatePending();
+window.addEventListener("office-update", updatePending);
 let prev = performance.now(),
   nearby = near();
 function frame(now: number) {
@@ -220,10 +259,55 @@ function frame(now: number) {
     if (tag.dataset.pose !== a.pose) tag.dataset.pose = a.pose;
     if (!a.placed) continue;
     const live = sessions[a.id];
-    const detail = live.running
-      ? live.detail.split("/").at(-1)!.slice(0, 24)
-      : "";
+    a.reading =
+      a.pose === "work" &&
+      !a.assignment?.file &&
+      !a.assignment?.verify &&
+      (/검수|검토|읽기|조회/.test(
+        a.delegation || (live.running ? live.detail : ""),
+      ) ||
+        (staff[a.id].dept === 0 && !live.running));
+    const activity = a.visit
+      ? "전달 중"
+      : a.meeting
+        ? "팀장 회의"
+        : live.pending
+          ? "수정 승인"
+          : a.state === 3 && a.progress.includes("실패")
+            ? "검사 실패"
+            : a.state === 3
+              ? "제출 완료"
+              : a.state === 2
+                ? a.assignment?.verify
+                  ? "테스트"
+                  : a.delegation ||
+                    (a.reading
+                      ? "자료 검토"
+                      : a.assignment?.file
+                        ? "코드 수정"
+                        : "작업 중")
+                : a.state === 1
+                  ? "이동 중"
+                  : a.failure
+                    ? "실행 실패"
+                    : pending.has(a.id)
+                      ? "승인 대기"
+                      : "";
+    const changed = tag.dataset.activity !== activity;
+    if (changed) tag.dataset.activity = activity;
+    const detail = a.visit
+      ? a.visit + "에게 전달"
+      : a.meeting
+        ? a.pose === "meeting"
+          ? "협의 중"
+          : "회의실 이동"
+        : live.running
+          ? live.detail.split("/").at(-1)!.slice(0, 24)
+          : a.state === 2
+            ? activity
+            : "";
     if (
+      changed ||
       tag.dataset.state !== String(a.state) ||
       tag.dataset.name !== a.name ||
       tag.dataset.detail !== detail
@@ -237,11 +321,11 @@ function frame(now: number) {
         a.name +
           (detail ? " · " + detail : a.state ? " " + states[a.state] : ""),
       );
-      tag.title = a.role + " · " + states[a.state];
+      tag.title = a.role + " · " + (activity || states[a.state]);
     }
   }
   if (three) {
-    if (inOffice() && !document.querySelector("#manager[open]"))
+    if (inOffice() && !document.querySelector("#manager[open],#studio[open]"))
       view!.draw(now / 1000);
   } else {
     ctx.clearRect(0, 0, canvas.width, canvas.height);

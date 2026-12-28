@@ -1,4 +1,4 @@
-import {scoped} from "./project";
+import { scoped } from "./project";
 import { validConnection, type Effort, type Engine } from "./agents/providers";
 export const departments = ["리서치팀", "기획팀", "개발팀"];
 // Keep existing IDs stable for stored results. Seats 0, 1, 2 are front, rear left, rear right.
@@ -22,7 +22,12 @@ export const defaults = initial.map((member, avatar) => ({
   engine: "auto" as Engine,
   model: "",
 }));
-export type Member = (typeof defaults)[number] & { effort?: Effort };
+export type Member = (typeof defaults)[number] & {
+  effort?: Effort;
+  uniform?: string;
+  glasses?: boolean;
+  tie?: boolean;
+};
 const key = scoped("chz-staff-v1");
 export function validStaff(list: Member[]) {
   const leads = new Set<number>();
@@ -42,7 +47,12 @@ export function validStaff(list: Member[]) {
         m.role.length > 24 ||
         !Number.isInteger(m.avatar) ||
         m.avatar < 0 ||
-        m.avatar > 9
+        m.avatar > 11 ||
+        (m.uniform !== undefined &&
+          (typeof m.uniform !== "string" ||
+            !/^#[0-9a-f]{6}$/i.test(m.uniform))) ||
+        (m.glasses !== undefined && typeof m.glasses !== "boolean") ||
+        (m.tie !== undefined && typeof m.tie !== "boolean")
       )
         return false;
       if (!ranks.includes(m.rank)) return false;
@@ -94,9 +104,4 @@ export function persist(list: Member[]) {
   localStorage.setItem(key, JSON.stringify(list));
   staff.splice(0, staff.length, ...structuredClone(list));
 }
-export const centers = [176, 504, 832];
-export const seats = centers.map((x) => [
-  { x, y: 316 },
-  { x: x - 80, y: 156 },
-  { x: x + 80, y: 156 },
-]);
+export { centers, seats } from "./world/layout";

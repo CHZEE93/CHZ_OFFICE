@@ -64,8 +64,14 @@ test("new profile goes to chat while saved output retains author", async ({
     timeout: 10000,
   });
   await page.locator("#manage").click();
-  await page.locator("#manager input").first().fill("주니");
-  await page.locator("#manager input").last().fill("전략 담당");
+  await page
+    .locator("#manager")
+    .getByLabel("이름", { exact: true })
+    .fill("주니");
+  await page
+    .locator("#manager")
+    .getByLabel("직무", { exact: true })
+    .fill("전략 담당");
   await page.locator("#applyTeam").click();
   await page.locator("#review").click();
   await expect(page.locator("#workspace article small")).toContainText("루미");

@@ -12,17 +12,17 @@ import {
 import { team, syncTeam } from "../agents/team";
 import { log } from "../agents/records";
 import { Actor, sprite } from "../world/actors";
-import { species } from "../world/animals";
+import { species, animal } from "../world/animals";
 
 const positions = ["앞줄", "뒤 왼쪽", "뒤 오른쪽"];
-export function portrait(avatar: number, size: number) {
+export function portrait(avatar: number, size: number, profile?: Member) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size * 2;
   canvas.style.width = size + "px";
   const c = canvas.getContext("2d")!;
   c.translate(size, size * 1.95);
   c.scale(size / 21, size / 21);
-  sprite(c, new Actor(0, 0, 0), 1, avatar);
+  sprite(c, new Actor(0, 0, 0), 1, avatar, profile);
   return canvas;
 }
 export function initManager(
@@ -41,7 +41,7 @@ export function initManager(
  <label>소속 팀 · 좌석<select></select></label>
  <div id="rankControls" role="group" aria-label="직급"></div><small id="reportsTo"></small>
  <small id="moveNote">사용 중인 좌석을 선택하면 두 자리를 맞바꿉니다.</small>
- <h3>캐릭터</h3><div class="picker"></div></div><div class="aiSettings" hidden></div></div></div>
+ <div class="wardrobe"><label>의상 색<input type="color" aria-label="의상 색"></label><label><input type="checkbox"> 안경</label><label><input type="checkbox"> 넥타이</label><button>기본 의상</button></div><h3>캐릭터</h3><div class="picker"></div></div><div class="aiSettings" hidden></div></div></div>
  <div class="mgrFoot"><button id="resetTeam">기본값 복원</button><span role="status"></span><button id="discard">취소</button><button id="applyTeam" class="primary">변경 저장</button></div>`;
   document.body.append(dialog);
   const $ = <T extends HTMLElement = HTMLElement>(q: string) =>
@@ -106,7 +106,7 @@ export function initManager(
     const btn = document.createElement("button");
     btn.dataset.member = String(index);
     btn.setAttribute("aria-pressed", String(index === id));
-    btn.append(portrait(m.avatar, 43));
+    btn.append(portrait(m.avatar, 43, m));
     const text = document.createElement("b");
     text.textContent = m.name || "이름 입력";
     btn.append(text);
@@ -181,7 +181,31 @@ export function initManager(
     ai.select(id, m);
     name.value = m.name;
     role.value = m.role;
-    $("#portrait").replaceChildren(portrait(m.avatar, 82));
+    const [color, glasses, tie] =
+      dialog.querySelectorAll<HTMLInputElement>(".wardrobe input");
+    const look = animal(-1, m.avatar, m);
+    color.value = look.shirt;
+    glasses.checked = look.glasses;
+    tie.checked = look.tie;
+    color.onchange = () => {
+      m.uniform = color.value;
+      render();
+    };
+    glasses.onchange = () => {
+      m.glasses = glasses.checked;
+      render();
+    };
+    tie.onchange = () => {
+      m.tie = tie.checked;
+      render();
+    };
+    $(".wardrobe button").onclick = () => {
+      delete m.uniform;
+      delete m.glasses;
+      delete m.tie;
+      render();
+    };
+    $("#portrait").replaceChildren(portrait(m.avatar, 82, m));
     seat.replaceChildren(new Option("미배치", "-1:-1"));
     departments.forEach((dept, d) => {
       const group = document.createElement("optgroup");

@@ -1,3 +1,4 @@
+import { layout, floors } from "./layout";
 import { sofas } from "./lounge";
 import { centers, seats } from "../staff";
 import { random } from "./pixels";
@@ -30,7 +31,9 @@ export function office(b: Box, soft: Box, round: Box) {
       const x = 28 + i * 28,
         z = 97 + j * 28;
       const colors =
-        x < 340 && z > 460 ? ["#85bccb", "#93c5ce"] : ["#eed4bd", "#f4dcc9"];
+        x < 340 && z > 460 - layout.depth
+          ? ["#85bccb", "#93c5ce"]
+          : floors[layout.floor].slice(3);
       b(x, z, -2, 27.5, 27.5, 2, colors[(i + j) % 2]);
     }
   // Framed skyline windows, with stepped towers and blinds
@@ -59,15 +62,16 @@ export function office(b: Box, soft: Box, round: Box) {
     b(x, 350, 0, 12, 554, 16, steel);
     b(x, 350, 16, 12, 554, 3, trim);
   }
-  for (const x of [340, 668])
-    for (const [z, d] of [
-      [141, 108],
-      [321, 105],
-    ]) {
-      b(x, z, 0, 12, d, 40, steel);
-      b(x, z, 40, 14, d + 2, 4, trim);
-      for (const a of [-1, 1]) b(x, z + a * (d / 2 - 5), 0, 16, 12, 46, navy);
-    }
+  if (layout.walls)
+    for (const x of [340, 668])
+      for (const [z, d] of [
+        [141, 108],
+        [321, 105],
+      ]) {
+        b(x, z, 0, 12, d, 40, steel);
+        b(x, z, 40, 14, d + 2, 4, trim);
+        for (const a of [-1, 1]) b(x, z + a * (d / 2 - 5), 0, 16, 12, 46, navy);
+      }
   function plant(x: number, z: number) {
     round(x, z, 0, 22, 21, 19, "#e2a078");
     round(x, z, 19, 26, 25, 5, paper);
@@ -126,7 +130,7 @@ export function office(b: Box, soft: Box, round: Box) {
         ["#73f9ed", "#fcce78", "#a6aaff"][i % 3],
       );
   }
-  function station(x: number, z: number, id: number) {
+  function station(x: number, z: number, id: number, style: number) {
     const accent = accents[id];
     if (id < 3) {
       const h = z > 200 ? 46 : 65;
@@ -150,20 +154,38 @@ export function office(b: Box, soft: Box, round: Box) {
     soft(x, z - 4, 36, 29, 9, 2, steel);
     soft(x + 21, z - 5, 36, 5, 7, 3, paper);
     for (let i = 0; i < 8; i++) soft(x - 11 + i * 3, z - 4, 38, 2, 6, 1, trim);
-    for (let i = 0; i < 3; i++)
-      soft(
-        x - 40 + (i % 2) * 3,
-        z - 14,
-        36 + i * 3,
-        20,
-        16,
-        3,
-        books[(id + i) % 5],
-      );
+    if (style === 3) {
+      soft(x - 40, z - 15, 36, 16, 13, 3, steel);
+      soft(x - 40, z - 15, 39, 3, 3, 21, steel);
+      round(x - 40, z - 15, 56, 19, 16, 12, "#ffb53b");
+      round(x - 40, z - 15, 54, 14, 13, 4, "#fffbba");
+    } else if (style === 1) {
+      round(x - 40, z - 15, 36, 14, 14, 13, "#dd8765");
+      for (const dx of [-5, 0, 5])
+        round(
+          x - 40 + dx,
+          z - 15,
+          46,
+          10,
+          11,
+          dx ? 14 : 20,
+          dx ? "#438965" : "#84bf66",
+        );
+    } else
+      for (let i = 0; i < (style === 2 ? 6 : 3); i++)
+        soft(
+          x - 40 + (i % 2) * 3,
+          z - 14,
+          36 + i * 3,
+          20,
+          16,
+          3,
+          books[(id + i) % 5],
+        );
     chair(x, z + 20, accent);
   }
   for (const [id, desks] of seats.entries()) {
-    for (const { x, y } of desks) station(x, y, id);
+    for (const { x, y, style } of desks) station(x, y, id, style);
     const cx = centers[id];
     for (const x of [cx - 125, cx - 91]) {
       soft(x, 308, 0, 34, 20, 54, wood);
@@ -177,12 +199,13 @@ export function office(b: Box, soft: Box, round: Box) {
         soft(x, 312, y - 3, 34, 20, 3, oak);
       }
     }
-    plant(cx + 122, 318);
+    if (layout.plants) plant(cx + 122, 318);
   }
 
-  soft(181, 463, 0, 330, 16, 28, steel);
-  soft(181, 463, 28, 330, 16, 4, trim);
-  for (const z of [487, 600]) soft(340, z, 0, 12, 40, 32, steel);
+  soft(181, 463 - layout.depth, 0, 330, 16, 28, steel);
+  soft(181, 463 - layout.depth, 28, 330, 16, 4, trim);
+  soft(340, 487 - layout.depth / 2, 0, 12, 40 + layout.depth, 32, steel);
+  soft(340, 600, 0, 12, 40, 32, steel);
   table(176, 531, 188, 47);
   for (const x of [116, 176, 236]) {
     chair(x, 510, "#428ca6", -1);
@@ -215,6 +238,6 @@ export function office(b: Box, soft: Box, round: Box) {
     soft(x - 6, t, 22, 11, 16, 1, "#6d95be");
     for (let i = 0; i < 4; i++) soft(x + 6, t - 5 + i * 3, 22, 9, 1, 1, steel);
   }
-  for (const x of [392, 552, 800, 960]) plant(x, 598);
-  for (const x of [600, 752]) plant(x, 493);
+  if (layout.plants) for (const x of [392, 552, 800, 960]) plant(x, 598);
+  if (layout.plants) for (const x of [600, 752]) plant(x, 493);
 }

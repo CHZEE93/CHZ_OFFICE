@@ -27,13 +27,33 @@ export class Agent extends Actor {
   reserved = false;
   candidate = false;
   delegation = "";
+  meeting = false;
+  visit = "";
+  deliverTo(next: Agent) {
+    if (this.state !== 3 || this === next) return;
+    this.leave();
+    this.visit = next.name;
+    this.go(next.goal[0] + 32, next.goal[1] + 20);
+  }
   delegate(stage: string) {
-    if (stage && !this.delegation) {
+    const meet =
+      staff[this.id].rank === "팀장" &&
+      [
+        "팀장 협의",
+        "분담 확정",
+        "협의 대기",
+        "담당자 선정",
+        "분담 제안",
+        "팀별 검토",
+      ].includes(stage);
+    if (stage && (!this.delegation || meet !== this.meeting)) {
       clearTimeout(this.resetTimer);
       this.leave();
-      this.go(this.goal[0], this.goal[1] + 20);
+      if (meet) this.go(116 + staff[this.id].dept * 60, 592);
+      else this.go(this.goal[0], this.goal[1] + 20);
       this.state = 1;
     } else if (!stage && this.delegation) this.returnHome();
+    this.meeting = meet;
     this.delegation = stage;
     this.progress = stage;
   }
@@ -137,6 +157,7 @@ export class Agent extends Actor {
     storeThread(this.id, this.messages, this.contextStart);
   }
   rest() {
+    this.visit = "";
     Object.assign(this, restSeat(this.id));
     this.pose = "rest";
     this.direction = "down";
@@ -145,6 +166,8 @@ export class Agent extends Actor {
     this.path = [];
   }
   leave() {
+    this.visit = "";
+    if (this.pose === "meeting") this.y += 22;
     if (this.pose === "rest") this.y += 28;
     if (this.pose === "work") this.y += 20;
     this.pose = "stand";
@@ -201,7 +224,9 @@ export class Agent extends Actor {
     });
   }
   tick(dt: number) {
-    if (!this.placed || !(this.state === 1 || this.state === 4)) return;
+    const delivering = this.visit && this.state === 3;
+    if (!this.placed || !(delivering || this.state === 1 || this.state === 4))
+      return;
     const speed = this.state === 4 ? 155 : 240;
     let remaining = speed * dt;
     while (this.path.length && remaining > 0) {
@@ -210,13 +235,20 @@ export class Agent extends Actor {
       this.follow(speed, Math.min(distance, remaining) / speed);
       remaining -= Math.max(distance, 0.01);
     }
-    if (this.path.length) return;
+    if (this.path.length || delivering) return;
     if (this.state === 4) this.rest();
     else void this.work();
   }
   async work() {
     this.step = 0;
     this.direction = "up";
+    if (this.meeting && this.delegation) {
+      this.x = 116 + staff[this.id].dept * 60;
+      this.y = 570;
+      this.pose = "meeting";
+      this.state = 2;
+      return;
+    }
     this.x = this.goal[0];
     this.y = this.goal[1];
     this.pose = "work";

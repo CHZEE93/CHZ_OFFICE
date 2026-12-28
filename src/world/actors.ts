@@ -1,11 +1,12 @@
 import { type C } from "./pixels";
 import { free, type Point } from "./map";
-import { staff } from "../staff";
+import { staff, type Member } from "../staff";
 export class Actor {
   get placed() {
     return this.id < 0 || staff[this.id].dept >= 0;
   }
-  pose: "rest" | "work" | "stand" = "stand";
+  reading = false;
+  pose: "meeting" | "rest" | "work" | "stand" = "stand";
   direction = "down";
   step = 0;
   path: Point[] = [];
@@ -88,8 +89,18 @@ export class Actor {
   }
 }
 import { animal, ink, cream, blush, citrus } from "./animals";
-export function sprite(c: C, a: Actor, t: number, avatar?: number) {
-  const { kind, fur, accent, shirt, glasses, tie } = animal(a.id, avatar);
+export function sprite(
+  c: C,
+  a: Actor,
+  t: number,
+  avatar?: number,
+  profile?: Member,
+) {
+  const { kind, fur, accent, shirt, glasses, tie, lead } = animal(
+    avatar === undefined ? a.id : -1,
+    avatar,
+    profile,
+  );
   const oval = (
     x: number,
     y: number,
@@ -119,7 +130,7 @@ export function sprite(c: C, a: Actor, t: number, avatar?: number) {
     rect(i * 3 - 2.5, -12 - lift, 5, 10, "#343746");
     oval(i * 3, -2 - lift, 3, 2, "#362b30");
   }
-  if (a.pose === "work") {
+  if (a.pose === "work" && !a.reading) {
     rect(-14, -58, 28, 2, "#6dffe9");
     rect(-13, -54, 6 + (Math.floor(t * 9) % 16), 2, "#ffcd62");
   }
@@ -134,6 +145,12 @@ export function sprite(c: C, a: Actor, t: number, avatar?: number) {
       2,
       fur,
     );
+  }
+  if (a.pose === "meeting" || a.reading) {
+    const lift = Math.sin(t * 4 + a.id) * 2;
+    rect(8, -29 + lift, 10, 13, cream);
+    for (let i = 0; i < 3; i++) rect(10, -26 + i * 3 + lift, 6, 1, "#6584a4");
+    oval(9, -17 + lift, 3, 3, fur);
   }
   if (a.direction === "up") {
     oval(0, -11, 2.5, 2.5, fur);
@@ -151,6 +168,7 @@ export function sprite(c: C, a: Actor, t: number, avatar?: number) {
     if (tie) rect(-1, -21, 2, 7, kind === "dog" ? "#ba4739" : "#254459");
     else rect(3, -17, 2.5, 3.5, cream);
   }
+  if (lead && a.direction !== "up") rect(-5, -20, 2.5, 3, "#ffcb5e");
   if (a.pose === "rest") {
     rect(3, -16, 7, 7, cream);
     rect(4, -16, 5, 2, "#734631");
@@ -158,6 +176,14 @@ export function sprite(c: C, a: Actor, t: number, avatar?: number) {
   c.translate(0, -28);
   c.scale(0.76, 0.8);
   for (const i of [-1, 1]) {
+    if (kind === "fox") {
+      oval(i * 8, -9, 4, 7, accent, i * 0.38);
+      oval(i * 8, -8, 2, 5, cream, i * 0.38);
+    }
+    if (kind === "koala") {
+      oval(i * 11, -6, 6, 6, fur);
+      oval(i * 11, -6, 4, 4, cream);
+    }
     if (kind === "rabbit") {
       oval(i * 5, -10, 3.6, 7, fur, i * 0.18);
       oval(i * 5, -10, 1.7, 5, accent, i * 0.18);
@@ -180,6 +206,8 @@ export function sprite(c: C, a: Actor, t: number, avatar?: number) {
     for (const i of [-1, 1]) oval(i * 11, 0, 4, 8, accent, -i * 0.26);
   if (a.direction !== "up") {
     if (side) c.translate(4, 0);
+    if (kind === "fox")
+      for (const i of [-1, 1]) oval(i * 6, 4, 5, 3, cream, -i * 0.4);
     if (kind === "penguin") oval(0, 1, 9, 8, cream);
     if (kind === "cow") oval(-5, -3, 5, 5, accent);
     if (kind === "cat")
@@ -201,7 +229,13 @@ export function sprite(c: C, a: Actor, t: number, avatar?: number) {
       for (const i of [-1, 1]) oval(i * 2, 4, 0.8, 1, ink);
     } else {
       oval(0, 3, 4, 3, cream);
-      oval(0, 2, 1.7, 1.2, kind === "rabbit" ? blush : ink);
+      oval(
+        0,
+        2,
+        kind === "koala" ? 2.6 : 1.7,
+        kind === "koala" ? 3 : 1.2,
+        kind === "rabbit" ? blush : ink,
+      );
       oval(0, 5, 1.6, 0.45, ink);
     }
   }

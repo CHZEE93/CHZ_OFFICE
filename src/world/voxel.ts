@@ -1,3 +1,4 @@
+import { layout } from "./layout";
 import { animal } from "./animals";
 import * as T from "three";
 import { office, type Box } from "./office3d";
@@ -44,10 +45,20 @@ export function createView(
   }
   const room = batch(4096),
     soft = batch(1200, new RoundedBoxGeometry(1, 1, 1, 2, 0.19)),
-    foliage = batch(320, new T.SphereGeometry(0.5, 12, 9)),
-    tailoring = batch(420, new RoundedBoxGeometry(2, 2, 2, 1, 0.48)),
-    people = batch(700, new T.SphereGeometry(1, 20, 14));
-  office(room.add, soft.add, foliage.add);
+    foliage = batch(480, new T.SphereGeometry(0.5, 12, 9)),
+    tailoring = batch(640, new RoundedBoxGeometry(2, 2, 2, 1, 0.48)),
+    people = batch(950, new T.SphereGeometry(1, 20, 14));
+  function rebuild() {
+    const batches = [room, soft, foliage];
+    for (const b of batches) b.mesh.count = 0;
+    office(room.add, soft.add, foliage.add);
+    for (const b of batches) {
+      b.mesh.instanceMatrix.needsUpdate = true;
+      b.mesh.instanceColor!.needsUpdate = true;
+    }
+    renderer.shadowMap.needsUpdate = true;
+  }
+  rebuild();
   soft.mesh.castShadow = true;
   foliage.mesh.castShadow = true;
   room.mesh.castShadow = true;
@@ -133,7 +144,7 @@ export function createView(
       );
     });
     centers.forEach((x, i) => pin(labels[i], x, 86, 119));
-    pin(labels[3], 180, 465, 17);
+    pin(labels[3], 180, 465 - layout.depth, 17);
     pin(labels[4], 676, 465, 74);
     people.mesh.instanceMatrix.needsUpdate = true;
     people.mesh.instanceColor!.needsUpdate = true;
@@ -143,6 +154,7 @@ export function createView(
   }
   return {
     draw,
+    rebuild,
     rotate(delta: number) {
       yaw = Math.max(-38, Math.min(38, yaw + delta));
     },

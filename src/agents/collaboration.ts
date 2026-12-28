@@ -228,6 +228,7 @@ export async function dispatch(text: string) {
         break;
       }
       handoff(group, i, result);
+      if (!final) a.deliverTo(group[i + 1]);
       responses.push(a.name + " · " + result.slice(0, i === 0 ? 2200 : 900));
       completed = final;
     }

@@ -1,0 +1,200 @@
+#editOffice,
+#studio button {
+  border: 1px solid #dfe4f3;
+  background: #f2f5ff;
+  color: #47578a;
+  border-radius: 8px;
+  padding: 7px 11px;
+  font: 600 13px var(--ui);
+  white-space: nowrap;
+}
+#studio {
+  background: white;
+  border: 0;
+  border-radius: 18px;
+  padding: 20px;
+  color: #243556;
+  font: 14px var(--ui);
+  width: min(1020px, 95vw);
+  max-width: 95vw;
+  box-sizing: border-box;
+}
+#studio::backdrop {
+  background: #19284e60;
+  backdrop-filter: blur(4px);
+}
+.studioTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.studioTop b {
+  font-size: 19px;
+}
+#studio .commit {
+  background: #6253c9;
+  color: white;
+}
+.studioGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 18px;
+  margin: 16px 0;
+}
+#studio canvas {
+  width: 100%;
+  touch-action: none;
+  cursor: grab;
+  background: #eef2fb;
+  border-radius: 12px;
+}
+#studio canvas:active {
+  cursor: grabbing;
+}
+#studio section {
+  background: #f6f8ff;
+  padding: 14px;
+  border-radius: 12px;
+}
+#studio h3 {
+  margin: 4px 0 9px;
+  font-size: 14px;
+}
+#studio label input[type="checkbox"] {
+  opacity: 1;
+  position: static;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  accent-color: #6456cf;
+  vertical-align: middle;
+}
+#studio label {
+  border: 0;
+  padding: 0;
+  text-align: left;
+  margin: 0;
+  display: block;
+  color: #475575;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+#studio select {
+  display: block;
+  width: 100%;
+  background: white;
+  border: 1px solid #d9dff0;
+  border-radius: 7px;
+  padding: 6px;
+  margin-top: 3px;
+  color: #253050;
+}
+#studio p,
+#studio span {
+  font-size: 12px;
+  color: #637195;
+}
+.arrows {
+  display: flex;
+  gap: 4px;
+}
+#studio .arrows button {
+  flex: 1;
+  background: white;
+}
+@media (max-width: 760px) {
+  .studioGrid {
+    grid-template-columns: 100%;
+  }
+  #studio {
+    padding: 12px;
+  }
+  #studio section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #studio h3,
+  .arrows {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 500px) {
+  #editOffice {
+    padding: 4px;
+    font-size: 11px;
+  }
+  footer.box #camera button:not(:last-child) {
+    width: 23px;
+  }
+  footer.box #camera button:last-child {
+    font-size: 11px;
+    padding: 3px;
+  }
+}
+
+#manager .wardrobe {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+#manager .wardrobe label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+#manager .wardrobe input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: #6356cd;
+}
+#manager .wardrobe input[type="color"] {
+  width: 34px;
+  height: 26px;
+}
+#manager .wardrobe button {
+  font-size: 12px;
+  padding: 6px;
+}
+#manager .picker {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.tag[data-activity="팀장 회의"] {
+  background: #ece6ff;
+  color: #5743a4;
+  border-color: #a893f6;
+}
+.tag[data-activity="전달 중"] {
+  background: #def5fa;
+  color: #215d75;
+}
+.tag[data-activity$="실패"]:before,
+.tag[data-activity*="승인"]:before {
+  content: "!";
+  position: absolute;
+  right: -9px;
+  top: -10px;
+  background: #eb8659;
+  color: white;
+  border: 2px solid white;
+  border-radius: 100%;
+  font: 800 11px/16px system-ui;
+  width: 16px;
+}
+.tag[data-activity$="실패"]:before {
+  background: #d74b63;
+}
+.tag[data-pose="meeting"] {
+  font-size: clamp(9px, 0.93cqw, 12px);
+  padding: 3px 6px;
+}
+.tag[data-pose="meeting"] i {
+  background: #805ed5;
+}

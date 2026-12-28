@@ -73,7 +73,7 @@ export function organization(
     );
     const profile = button(row, "", () => manage(id), "profile");
     profile.setAttribute("aria-label", m.name + " 직급 및 프로필 수정");
-    profile.append(portrait(m.avatar, 52));
+    profile.append(portrait(m.avatar, 52, m));
     const text = el(profile, "div", "");
     el(text, "strong", "", m.name);
     el(text, "span", "rank", m.rank);
@@ -431,7 +431,7 @@ export function kanban(
       const card = el(lane, "div", "taskCard");
       const m = staff[t.id];
       const meta = el(card, "div", "taskMeta");
-      meta.append(portrait(m.avatar, 34));
+      meta.append(portrait(m.avatar, 34, m));
       el(meta, "strong", "", t.author ?? m.name);
       el(meta, "small", "", departments[m.dept] ?? "미배치");
       el(card, "span", "phase", t.status);

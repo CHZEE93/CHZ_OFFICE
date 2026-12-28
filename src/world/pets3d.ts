@@ -13,7 +13,8 @@ export function pet(
   time: number,
   yaw: number,
 ) {
-  const { kind, fur, shirt, accent, glasses, tie } = animal(a.id);
+  const { kind, fur, shirt, accent, glasses, tie, lead } = animal(a.id);
+  const presenting = a.pose === "meeting" || a.reading;
   const seated = a.pose !== "stand",
     working = a.pose === "work";
   const beat = time * 1.85 + a.id * 1.7,
@@ -64,6 +65,7 @@ export function pet(
   target = tailoring;
   ball(0, 28 + bounce, 0, 11, 12, 7.5, shirt);
   ball(0, 32 + bounce, 7.5, 5.4, 8, 1, linen);
+  if (lead) ball(-7, 32 + bounce, 8, 2, 2, 0.8, "#ffcb58", 0.78);
   if (tie) {
     const silk = kind === "dog" ? "#bc503c" : "#254459";
     ball(0, 30 + bounce, 8.6, 1.8, 6.5, 0.8, silk);
@@ -84,7 +86,15 @@ export function pet(
       ball(i * 12, h - 2, working ? 12 : 8, 3.5, 3.8, 7, shirt);
       target = mesh;
       ball(i * 11, h + (working ? tap : 0), working ? 21 : 13, 3.5, 3, 4, fur);
-      if (!working && i === 1) {
+      if (presenting && i === 1) {
+        const lift = Math.sin(time * 4 + a.id) * 2;
+        target = tailoring;
+        ball(15, 36 + lift, 15, 8, 9, 1, linen, 0.12);
+        for (let line = 0; line < 4; line++)
+          ball(15, 41 + lift - line * 3, 13.7, 5, 0.6, 0.3, "#536893");
+        target = mesh;
+        ball(11, 29 + lift, 14, 4, 4, 4, fur);
+      } else if (!working && i === 1) {
         ball(6, h, 14, 5, 5, 5, linen);
         ball(6, h + 4, 14, 4, 0.7, 4, "#704831");
       }
@@ -106,7 +116,7 @@ export function pet(
     ball(6, 31 + bounce, 9.8, 2.7, 1, 0.3, "#68a99f");
   }
   target = mesh;
-  if (working) {
+  if (working && !presenting) {
     target = tailoring;
     for (let j = 0; j < 4; j++) {
       const w = 5 + ((Math.floor(time * 6) + j * 4) % 16);
@@ -136,6 +146,8 @@ export function pet(
   parent = face;
   ball(0, 0, 0, 21, 17.5, 17, fur);
 
+  if (a.pose === "meeting")
+    ball(0, -9, 17.5, 3, 1.6 + Math.sin(time * 7 + a.id), 1, ink);
   if (kind === "penguin") ball(0, -3, 9, 17, 13, 10, cream);
   if (kind === "chick") {
     for (const i of [-1, 0, 1])
@@ -147,6 +159,15 @@ export function pet(
   const blinking = (time + (a.id + 1) * 0.71) % 4.4 < 0.13;
   for (const i of [-1, 1]) {
     const flop = Math.sin(beat + i) * 0.035 + walk * 0.045;
+    if (kind === "fox") {
+      ball(i * 14, 15, 0, 7, 12, 5, accent, -i * 0.38);
+      ball(i * 14, 14, 4, 4, 9, 2, cream, -i * 0.38);
+      ball(i * 10, -6, 12, 9, 5, 4, cream, i * 0.3);
+    }
+    if (kind === "koala") {
+      ball(i * 20, 10, 0, 11, 11, 7, fur);
+      ball(i * 20, 10, 5, 8, 8, 4, cream);
+    }
     if (kind === "rabbit") {
       ball(i * 10, 21, 0, 6, 14, 5, fur, -i * 0.19 + flop);
       ball(i * 10, 22, 4, 3.2, 10, 2, accent, -i * 0.19 + flop);
@@ -198,8 +219,8 @@ export function pet(
       0,
       -3,
       19,
-      kind === "rabbit" ? 2 : 3,
-      2,
+      kind === "koala" ? 5 : kind === "rabbit" ? 2 : 3,
+      kind === "koala" ? 6 : 2,
       1.6,
       kind === "rabbit" ? "#975e54" : ink,
     );

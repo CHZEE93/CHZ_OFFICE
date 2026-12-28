@@ -1,4 +1,4 @@
-import {api} from "../project";
+import { api } from "../project";
 import { storage, readSaved, writeSaved } from "../storage";
 import { restSeat } from "../world/lounge";
 import { label } from "./providers";
@@ -44,6 +44,7 @@ export class Agent extends Actor {
     return this.reserved && !this.turn ? "협업 대기" : states[this.state];
   }
   assignment?: {
+    automatic?: boolean;
     title: string;
     original?: RecordItem;
     attachment?: string;

@@ -1,3 +1,4 @@
+import { startAutomation } from "./automation";
 import { initHub, commit, saveMemory } from "./hub";
 import { api } from "../project";
 import { kanban, organization, selectPerson, type Scheduled } from "./planning";
@@ -227,6 +228,7 @@ function compose(
           agent,
           title,
           attachment,
+          since: Date.now(),
           manual: true,
           paused: true,
           due: 0,
@@ -336,6 +338,12 @@ function render() {
         scheduled.splice(scheduled.indexOf(s), 1);
         saveQueue();
         submit(s.agent, s.title, undefined, s.attachment);
+      },
+      automate: (s) => {
+        s.automatic = !s.automatic;
+        s.since ??= Date.now();
+        saveQueue();
+        render();
       },
       cancel: (s) => {
         scheduled.splice(scheduled.indexOf(s), 1);
@@ -564,9 +572,24 @@ function card(r: RecordItem) {
     });
 }
 export function initDesk(stop: () => void) {
+  startAutomation(scheduled, render, (text) => {
+    change("botChat");
+    bots.delegate();
+    const input = document.querySelector<HTMLTextAreaElement>(
+      ".delegateForm textarea",
+    );
+    if (input) input.value = text;
+  });
   initHub(
     (agent, title) => {
-      scheduled.push({ agent, title, manual: true, paused: true, due: 0 });
+      scheduled.push({
+        agent,
+        title,
+        since: Date.now(),
+        manual: true,
+        paused: true,
+        due: 0,
+      });
       saveQueue();
       render();
     },

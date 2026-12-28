@@ -15,6 +15,8 @@ export type Scheduled = {
   paused?: boolean;
   attachment?: string;
   manual?: boolean;
+  automatic?: boolean;
+  since?: number;
 };
 function el<K extends keyof HTMLElementTagNameMap>(
   parent: HTMLElement,
@@ -129,6 +131,7 @@ type BoardActions = {
   refresh: () => void;
   compose: (id?: number) => void;
   run: (s: Scheduled) => void;
+  automate: (s: Scheduled) => void;
   cancel: (s: Scheduled) => void;
   review: (r?: RecordItem) => void;
   chat: (room?: string) => void;
@@ -193,12 +196,23 @@ export function kanban(
     const actions: Task["actions"] = [];
     if ((s.manual || s.paused) && !team[s.agent].busy && team[s.agent].placed)
       actions.push(["지금 시작", () => act.run(s)]);
+    if (s.manual && s.paused && !s.attachment)
+      actions.push([
+        s.automatic ? "자동 해제" : "자동 허용",
+        () => act.automate(s),
+      ]);
     actions.push(["취소", () => act.cancel(s)]);
     tasks.push({
       id: s.agent,
       title: s.title,
       column: 0,
-      status: s.manual ? "시작 대기" : s.paused ? "지난 예약" : "예약",
+      status: s.automatic
+        ? "자동 허용"
+        : s.manual
+          ? "시작 대기"
+          : s.paused
+            ? "지난 예약"
+            : "예약",
       note: s.manual ? undefined : new Date(s.due).toLocaleString("ko-KR"),
       actions,
     });

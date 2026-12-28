@@ -1,3 +1,4 @@
+import { automation } from "./automation";
 import { api, projectId } from "../project";
 import { records } from "../agents/records";
 import { team } from "../agents/team";
@@ -102,7 +103,8 @@ async function show(i: number, draft?: RecordItem) {
   body.scrollTop = 0;
   if (i === 0) await projects();
   else if (i === 1) await gitPanel();
-  else await library(draft);
+  else if (i === 2) await library(draft);
+  else automation(body, () => dialog.close());
 }
 function go(id: string) {
   if (team.some((a) => a.busy))
@@ -597,7 +599,7 @@ export function initHub(queue: typeof enqueue, review: typeof reviewDiff) {
     if (locked) e.preventDefault();
   };
   btn(header, "닫기", () => dialog.close());
-  ["프로젝트", "Git · 검토", "기억 · 자료실"].forEach((label, i) =>
+  ["프로젝트", "Git · 검토", "기억 · 자료실", "자동화"].forEach((label, i) =>
     btn(tabs, label, () => show(i)),
   );
   void post<{ list: Project[] }>("projects")

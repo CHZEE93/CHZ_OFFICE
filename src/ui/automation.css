@@ -1,0 +1,68 @@
+#projects.autoOn::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #14a277;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.automation label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.automation label input[type="checkbox"] {
+  vertical-align: middle;
+}
+.automation .autoFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.automation .autoFields label {
+  font-size: 12px;
+  color: #536583;
+  min-width: 0;
+}
+.automation .autoFields input,
+.automation .autoFields select {
+  display: block;
+  margin-top: 4px;
+}
+#autoStatus {
+  padding: 10px 12px;
+  background: #eef6ff;
+  border-radius: 10px;
+}
+#rules .hubLine {
+  border-bottom: 1px solid #d9e4f3;
+  padding-bottom: 8px;
+}
+#rules label {
+  flex: 1;
+}
+#dailyBrief {
+  padding: 12px;
+  border-radius: 10px;
+  font: 13px/1.65 var(--ui);
+}
+#addRoutine {
+  margin-top: 8px;
+}
+#projectHub .autoSettings .hubLine span {
+  font-size: 13px;
+  color: #714994;
+}
+@media (max-width: 480px) {
+  #projectHub .hubTabs button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  #projectHub .hubTabs {
+    flex-wrap: wrap;
+  }
+  .automation .autoFields {
+    grid-template-columns: 1fr 1fr;
+  }
+}

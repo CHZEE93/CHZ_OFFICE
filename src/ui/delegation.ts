@@ -1,3 +1,4 @@
+import { api, scoped } from "../project";
 import { storage, readSaved, writeSaved } from "../storage";
 import { track } from "../agents/live";
 import { openMonitor } from "./monitor";
@@ -143,7 +144,7 @@ export function initDelegation(
     while (token) {
       try {
         if (stopping) action = "stop";
-        const response = await fetch("/api/delegation", {
+        const response = await api("/api/delegation", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -290,7 +291,7 @@ export function initDelegation(
     const chosen =
       mention ??
       leaders.find(
-        (a) => String(a.id) === localStorage.getItem(key + "-leader"),
+        (a) => String(a.id) === localStorage.getItem(scoped(key + "-leader")),
       ) ??
       leaders.find((a) => a.id === 1) ??
       leaders[0];
@@ -374,7 +375,7 @@ export function initDelegation(
           },
         ],
       });
-      localStorage.setItem(key + "-leader", lead.value);
+      localStorage.setItem(scoped(key + "-leader"), lead.value);
       for (const a of pool) a.candidate = true;
       team[leader].delegate("업무 분담");
       dialog.close();

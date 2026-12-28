@@ -1,3 +1,5 @@
+import { initHub, commit, saveMemory } from "./hub";
+import { api } from "../project";
 import { kanban, organization, selectPerson, type Scheduled } from "./planning";
 import { readSaved, writeSaved } from "../storage";
 import { usagePanel } from "./usagePanel";
@@ -94,13 +96,14 @@ function compose(
   original?: RecordItem,
   prior?: RecordItem,
   preferred?: number,
+  reviewBody?: string,
 ) {
   if (!team.some((a) => a.placed)) {
     $("#manage").click();
     return;
   }
   dialog.innerHTML = `<form><div class="top"><h2>${original ? "수정 요청" : "새 업무"}</h2><button type="button" aria-label="창 닫기">×</button></div>
-  ${prior ? '<details id="handoff"><summary>승인 자료 첨부 · 내용 확인</summary><small>선택한 팀원의 서비스로 아래 자료도 전송됩니다.</small><pre></pre></details>' : ""}
+  ${prior || reviewBody ? '<details id="handoff"><summary>승인 자료 첨부 · 내용 확인</summary><small>선택한 팀원의 서비스로 아래 자료도 전송됩니다.</small><pre></pre></details>' : ""}
  <label>담당자<select></select></label>
  ${original ? "" : '<details id="parallel"><summary>함께 배정할 팀원 선택</summary><small>각자 같은 요청을 받아 별도 결과를 제출합니다. 선택 인원별로 사용량이 발생할 수 있습니다.</small><div></div></details>'}
  ${original ? "" : '<button type="button" id="coding" aria-pressed="false">〈 / 〉 코드 수정 · 워크트리</button><div id="codeForm" hidden><small>전용 브랜치의 선택 파일 전체를 지정한 AI에 전송합니다. 수정 후 타입 검사까지 실행합니다. 자동·모의 서비스는 팀원 관리에서 변경하세요.</small><div id="files"></div></div>'}
@@ -133,7 +136,11 @@ function compose(
       )?.id ??
       team.find((a) => a.placed)!.id,
   );
-  const attachment = prior?.body.slice(0, 10000);
+  const attachment = (reviewBody ?? prior?.body)?.slice(0, 10000);
+  if (reviewBody) {
+    $("#handoff summary").textContent = "리뷰할 변경 · 앞 10,000자";
+    $("#handoff pre").textContent = attachment ?? "";
+  }
   if (prior) {
     select.value = String(
       team.find((a) => a.placed && a.id !== prior.agent && !a.busy)?.id ??
@@ -187,7 +194,7 @@ function compose(
       const files = $("#files");
       files.textContent = "파일 확인 중…";
       try {
-        const res = await fetch("/api/targets", {
+        const res = await api("/api/targets", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: "{}",
@@ -540,6 +547,10 @@ function card(r: RecordItem) {
   if (r.status === "승인 완료")
     action(buttons, "후속 업무 배정", () => compose(undefined, r));
   if (r.status === "승인 완료")
+    action(buttons, "기억으로 저장", () => saveMemory(r));
+  if (r.status === "승인 완료" && r.code?.test?.ok && r.code.typed)
+    action(buttons, "업무 브랜치에 커밋", () => commit(r));
+  if (r.status === "승인 완료")
     action(buttons, "결과 다운로드", () => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
@@ -553,6 +564,23 @@ function card(r: RecordItem) {
     });
 }
 export function initDesk(stop: () => void) {
+  initHub(
+    (agent, title) => {
+      scheduled.push({ agent, title, manual: true, paused: true, due: 0 });
+      saveQueue();
+      render();
+    },
+    (title, body) => {
+      if (!team.some((a) => a.placed)) {
+        compose();
+        return;
+      }
+      compose(undefined, undefined, undefined, body);
+      $<HTMLTextAreaElement>("#compose textarea").value = (
+        "다음 변경에서 버그, 회귀 위험, 누락된 테스트를 검토하세요. " + title
+      ).slice(0, 800);
+    },
+  );
   const switchChat = (collaboration: boolean) => {
     stop();
     change(collaboration ? "botChat" : "talk");

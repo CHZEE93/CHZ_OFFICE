@@ -1,3 +1,4 @@
+import {api} from "../project";
 import { staff } from "../staff";
 export type Message = { role: "assistant" | "user"; content: string };
 export async function reply(
@@ -15,7 +16,7 @@ export async function reply(
     tokens: null,
   });
   try {
-    const res = await fetch("/api/chat", {
+    const res = await api("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { api, projectId } from "../project";
 import {
   efforts,
   type Effort,
@@ -8,7 +9,7 @@ import {
 import type { Member } from "../staff";
 
 async function post(path: string, body: object = {}) {
-  const response = await fetch("/api/" + path, {
+  const response = await api("/api/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -76,9 +77,14 @@ export function connections(root: HTMLElement) {
       ? "자동 선택"
       : "비우면 서비스 기본 모델";
     $("#branch").textContent =
-      "전용 브랜치 · codex/chz-office-" + String(id + 1).padStart(2, "0");
+      "전용 브랜치 · codex/chz-office-" +
+      (projectId ? projectId + "-" : "") +
+      String(id + 1).padStart(2, "0");
     $("#path").textContent =
-      ".office/" + String(id + 1).padStart(2, "0") + "/soul.md";
+      ".office/" +
+      (projectId ? "projects/" + projectId + "/" : "") +
+      String(id + 1).padStart(2, "0") +
+      "/soul.md";
     soul.value = drafts[id] ?? "";
     soul.disabled = drafts[id] === undefined;
     $("#policy").textContent = {

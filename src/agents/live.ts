@@ -1,3 +1,4 @@
+import {api} from "../project";
 import { storage, readSaved, writeSaved } from "../storage";
 import { engines, liveEngine, liveModel } from "./providers";
 import { staff } from "../staff";
@@ -92,7 +93,7 @@ async function post(
   text?: string,
 ): Promise<Snapshot> {
   const { link } = sessions[id];
-  const res = await fetch("/api/live", {
+  const res = await api("/api/live", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal: AbortSignal.timeout(6000),

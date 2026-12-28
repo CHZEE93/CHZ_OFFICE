@@ -47,14 +47,20 @@ type Request = {
 };
 function sessionRunner(
   req: Request,
-  read: (id: number) => string,
+  read: (id: number, prompt: string) => string,
   signal: AbortSignal,
   notify: (id: number, detail: string, at: number) => void,
 ): Run {
   return async (id, prompt, edit, schema) => {
     const member = req.staff[id];
     const instructions =
-      member.name + " · " + member.rank + " · " + member.role + "\n" + read(id);
+      member.name +
+      " · " +
+      member.rank +
+      " · " +
+      member.role +
+      "\n" +
+      read(id, prompt);
     let finish!: () => void;
     const done = new Promise<void>((resolve) => (finish = resolve));
     const live = new LiveSession(
@@ -82,7 +88,7 @@ function sessionRunner(
 }
 export function delegations(
   running: Set<number>,
-  read: (id: number) => string,
+  read: (id: number, prompt: string) => string,
   runner = sessionRunner,
 ) {
   const jobs = new Map<string, { state: Mission; stop: () => void }>();

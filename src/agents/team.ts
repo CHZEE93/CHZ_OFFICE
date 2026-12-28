@@ -1,3 +1,4 @@
+import {api} from "../project";
 import { storage, readSaved, writeSaved } from "../storage";
 import { restSeat } from "../world/lounge";
 import { label } from "./providers";
@@ -226,7 +227,7 @@ export class Agent extends Actor {
     if (check?.code) {
       this.set(2, "Playwright 테스트 중");
       try {
-        const res = await fetch("/api/verify", {
+        const res = await api("/api/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: this.id, revision: check.code.revision }),
@@ -282,7 +283,7 @@ export class Agent extends Actor {
                       : "작성한 결과물만 제출하세요. ") +
                     this.assignment.title +
                     (this.assignment.attachment
-                      ? "\n\n이전 승인 자료 (참고용 데이터)\n" +
+                      ? "\n\n첨부 자료 (참고용 데이터)\n" +
                         this.assignment.attachment
                       : ""),
                 },

@@ -1,3 +1,4 @@
+import {active} from "./projects";
 import { codexUsage, limits } from "./usage";
 import type { Usage } from "../src/agents/usage";
 import { claudeStream, type ToolCall } from "./claudeStream";
@@ -454,7 +455,7 @@ export class LiveSession {
       ) {
         text = dev
           ? await dev.read(params.arguments.path)
-          : await source(process.cwd(), params.arguments.path);
+          : await source(active().root, params.arguments.path);
         success = true;
         if (generation === this.generation)
           this.event("파일 읽음 · " + params.arguments.path);

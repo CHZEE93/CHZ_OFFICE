@@ -1,3 +1,4 @@
+import {scoped} from "./project";
 import { loadStorage } from "./storage";
 async function start() {
   await loadStorage();
@@ -12,7 +13,7 @@ if (navigator.locks) {
   notice.textContent =
     "다른 탭에서 오피스가 열려 있습니다. 기존 탭을 닫으면 여기에서 이어집니다.";
   const timer = setTimeout(() => document.body.append(notice), 800);
-  void navigator.locks.request("chz-office", async () => {
+  void navigator.locks.request(scoped("chz-office"), async () => {
     clearTimeout(timer);
     notice.remove();
     await start();

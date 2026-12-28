@@ -1,0 +1,234 @@
+header .tools #projects {
+  width: auto;
+  max-width: 130px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #eeebff;
+  color: #5746ad;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font: 600 13px var(--ui);
+}
+@media (max-width: 1300px) {
+  header .tools .clock {
+    display: none;
+  }
+  header .tools #projects {
+    max-width: 92px;
+  }
+}
+@media (max-width: 990px) {
+  #views button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 480px) {
+  header .tools #projects {
+    max-width: 78px;
+    padding: 6px;
+    font-size: 12px;
+  }
+}
+#projectHub {
+  width: min(850px, 96vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  overflow: hidden;
+  border: 1px solid #d9e0f0;
+  background: white;
+  color: #25324a;
+  border-radius: 20px;
+  font: 14px/1.5 var(--ui);
+  padding: 0;
+  box-shadow: 0 24px 80px #21245530;
+}
+#projectHub[open] {
+  display: flex;
+  flex-direction: column;
+}
+#projectHub::backdrop {
+  background: #1e2f5144;
+  backdrop-filter: blur(3px);
+}
+#projectHub[aria-busy] button {
+  opacity: 0.68;
+  cursor: progress;
+}
+#projectHub :is(h2, h3, p) {
+  margin: 0 0 9px;
+  overflow-wrap: anywhere;
+}
+#projectHub h2 {
+  font-size: 19px;
+  margin: 0;
+}
+#projectHub h3 {
+  font-size: 15px;
+}
+#projectHub p,
+#projectHub small {
+  font: 13px/1.6 var(--ui);
+  color: #596883;
+  overflow-wrap: anywhere;
+}
+#projectHub small {
+  display: block;
+}
+#projectHub strong {
+  color: #5b4bb6;
+  white-space: nowrap;
+}
+#projectHub button {
+  float: none;
+  border: none;
+  border-radius: 9px;
+  background: #eef2fb;
+  color: #394f74;
+  font: 600 13px var(--ui);
+  padding: 9px 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#projectHub button:hover {
+  background: #e3e8fa;
+}
+#projectHub button:disabled {
+  opacity: 0.65;
+}
+#projectHub button:is(.hubStrong, [aria-pressed="true"]) {
+  color: white;
+  background: #6456c9;
+}
+#projectHub :is(input:not([type="checkbox"]), select, textarea) {
+  background: #fff;
+  border: 1px solid #d8e0ee;
+  padding: 10px;
+  border-radius: 9px;
+  font: 14px/1.5 var(--ui);
+  color: #293855;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#projectHub :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid #9080ea;
+}
+#projectHub input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #6456c9;
+}
+#projectHub textarea {
+  height: clamp(110px, 26vh, 310px);
+  resize: vertical;
+}
+#projectHub .hubLine select {
+  width: auto;
+  max-width: 100%;
+}
+.hubLine,
+.hubRow,
+.hubTabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 9px 0;
+}
+.hubLine {
+  justify-content: space-between;
+}
+.hubLine input {
+  flex: 1;
+}
+.hubLine div,
+.hubLine b {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#projectHub > .hubLine {
+  padding: 16px 21px 8px;
+  margin: 0;
+}
+.hubTabs {
+  padding: 0 20px 14px;
+  border-bottom: 1px solid #e5e9f4;
+}
+.hubBody {
+  padding: 12px 21px 22px;
+  overflow: auto;
+}
+.hubCard {
+  background: #f7f9ff;
+  border: 1px solid #e6ebf5;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 10px 0;
+}
+.hubMessage:not(:empty) {
+  background: #f1efff;
+  color: #5043a7;
+  white-space: pre-wrap;
+  padding: 9px 20px;
+  max-height: 120px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.hubGrid {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+}
+.hubGrid > div {
+  min-width: 0;
+}
+.hubGrid .hubLine {
+  margin-top: 0;
+}
+.hubGrid textarea {
+  margin: 9px 0;
+}
+.hubNotes {
+  max-height: 48vh;
+  overflow: auto;
+}
+#projectHub .hubNotes button {
+  width: 100%;
+  text-align: left;
+  margin-top: 7px;
+}
+#projectHub .hubWarning {
+  color: #b24530;
+}
+#projectHub pre {
+  background: #fff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow: auto;
+}
+@media (max-width: 640px) {
+  .hubGrid {
+    grid-template-columns: 100%;
+    gap: 10px;
+  }
+  .hubNotes {
+    max-height: 112px;
+  }
+  .hubTabs {
+    gap: 3px;
+    padding-inline: 9px;
+  }
+  #projectHub .hubTabs button {
+    padding: 8px;
+  }
+  .hubBody {
+    padding: 9px 12px;
+  }
+  .hubCard {
+    padding: 10px;
+  }
+}

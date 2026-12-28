@@ -1,3 +1,4 @@
+import { scoped } from "./project";
 // Load before constructing agents. Synchronous mutations in one turn share a transaction.
 const cache = new Map<string, string>();
 let db: IDBDatabase | undefined;
@@ -16,7 +17,7 @@ function warn() {
 export async function loadStorage() {
   try {
     const data = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("chz-office", 1);
+      const request = indexedDB.open(scoped("chz-office"), 1);
       request.onupgradeneeded = () =>
         request.result.createObjectStore("office");
       request.onerror = () => reject(request.error);
@@ -62,9 +63,10 @@ function update(k: string, value: string | null) {
   if (!changes.size) queueMicrotask(flush);
   changes.add(k);
   try {
-    if (value === null) sessionStorage.removeItem(k);
-    else if (!db || k === "office-results-v1") sessionStorage.setItem(k, value);
-    else sessionStorage.removeItem(k);
+    if (value === null) sessionStorage.removeItem(scoped(k));
+    else if (!db || k === "office-results-v1")
+      sessionStorage.setItem(scoped(k), value);
+    else sessionStorage.removeItem(scoped(k));
   } catch {
     if (!db) warn();
   }
@@ -72,7 +74,7 @@ function update(k: string, value: string | null) {
 export const storage = {
   getItem(k: string) {
     if (cache.has(k)) return cache.get(k)!;
-    const old = sessionStorage.getItem(k);
+    const old = sessionStorage.getItem(scoped(k));
     if (old !== null) update(k, old);
     return old;
   },
